@@ -124,7 +124,7 @@ function draw(canvas: HTMLCanvasElement | null, g: SnakeState) {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const css = getComputedStyle(document.documentElement);
+  const css = getComputedStyle(canvas);
   const cyan = css.getPropertyValue("--cyan").trim() || "#2ee6e6";
   const violet = css.getPropertyValue("--violet").trim() || "#b06bff";
 

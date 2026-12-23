@@ -137,12 +137,14 @@ function Privacy({ de }: { de: boolean }) {
   return de ? (
     <div className="legal-body">
       <h2>Datenschutzerklärung</h2>
-      <p className="legal-dim">Stand: Oktober 2026</p>
+      <p className="legal-dim">Stand: Dezember 2026</p>
 
       <h3>Hosting</h3>
       <p>
         Diese Seite wird über GitHub Pages (GitHub, Inc.) ausgeliefert. Beim Aufruf verarbeitet
-        GitHub technisch notwendige Zugriffsdaten (u. a. die IP-Adresse) in Server-Logfiles.
+        GitHub technisch notwendige Zugriffsdaten (u. a. die IP-Adresse) in Server-Logfiles. Dabei
+        lädt dein Browser auch die Liste der neuesten Beiträge von meinem Blog til.metzner.uk, der
+        ebenfalls über GitHub Pages läuft.
       </p>
 
       {config.analytics.goatcounter && (
@@ -219,13 +221,15 @@ function Privacy({ de }: { de: boolean }) {
     <div className="legal-body">
       <h2>Privacy Policy</h2>
       <p className="legal-dim">
-        Last updated: October 2026 · The German version is legally binding.
+        Last updated: December 2026 · The German version is legally binding.
       </p>
 
       <h3>Hosting</h3>
       <p>
         This site is served via GitHub Pages (GitHub, Inc.). On access, GitHub processes technically
-        necessary access data (including your IP address) in server log files.
+        necessary access data (including your IP address) in server log files. Your browser also
+        loads the list of the latest posts from my blog til.metzner.uk, which runs on GitHub Pages
+        as well.
       </p>
 
       {config.analytics.goatcounter && (

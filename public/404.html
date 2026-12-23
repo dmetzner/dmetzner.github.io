@@ -63,7 +63,7 @@
         color: var(--text);
         font-family: "JetBrains Mono", ui-monospace, monospace;
       }
-      .duck {
+      .wisp {
         width: 76px;
         height: auto;
         animation: bob 2.8s ease-in-out infinite;
@@ -71,6 +71,11 @@
       @keyframes bob {
         50% {
           transform: translateY(-6px) rotate(-3deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wisp {
+          animation: none;
         }
       }
       h1 {
@@ -107,19 +112,10 @@
     </style>
   </head>
   <body>
-    <svg class="duck" viewBox="0 0 50 40" role="img" aria-label="duck">
-      <defs>
-        <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffe15c" />
-          <stop offset="1" stop-color="#f6b400" />
-        </linearGradient>
-      </defs>
-      <path d="M9 20 L1 16 L4 27 Z" fill="url(#d)" />
-      <ellipse cx="21" cy="26" rx="15" ry="10.5" fill="url(#d)" />
-      <circle cx="34" cy="14" r="8.5" fill="url(#d)" />
-      <path d="M41 11 H49 L46 16.5 H41 Z" fill="#ef8b1f" />
-      <circle cx="35.5" cy="12" r="1.7" fill="#0a0a0f" />
-    </svg>
+    <picture>
+      <source srcset="/img/wisp.avif" type="image/avif" />
+      <img class="wisp" src="/img/wisp.webp" width="300" height="384" alt="" />
+    </picture>
     <h1>404</h1>
     <p>this page waddled off. let's get you back to dry land.</p>
     <a href="/">← back home</a>

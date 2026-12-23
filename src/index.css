@@ -1,66 +1,43 @@
-:root,
-:root[data-theme="dark"] {
-  color-scheme: dark; /* native scrollbars + form controls follow the theme */
-  --bg: #070708;
-  --bg-soft: #0d0d10;
-  --panel: rgba(255, 255, 255, 0.025);
-  --panel-border: rgba(255, 255, 255, 0.08);
-  --text: #e7e7ea;
-  --text-dim: #8b8b94;
-  --text-faint: #7d7d86; /* bumped for WCAG AA on the dark bg */
+:root {
+  color-scheme: light dark; /* data-theme below pins one of the two */
+  --bg: light-dark(#f4f4f6, #0a0a0c);
+  --bg-soft: light-dark(#fff, #131318);
+  --panel: light-dark(#eeeef2, #1c1c23);
+  --panel-border: light-dark(#d9d9e0, #2c2c36);
+  --text: light-dark(#15151a, #ececf0);
+  --text-dim: light-dark(#4a4a55, #a9a9b4);
+  --text-faint: light-dark(#5e5e69, #8b8b94);
 
-  --cyan: #2ee6e6;
-  --violet: #b06bff;
-  --glow-cyan: rgba(46, 230, 230, 0.55);
-  --glow-violet: rgba(176, 107, 255, 0.45);
+  --cyan: light-dark(#086a6a, #2ee6e6);
+  --violet: light-dark(#6d28d9, #b98aff);
+  --ok: light-dark(#157347, #4ade80);
+  --orange: #f2940e;
+  --glow-cyan: light-dark(rgba(10, 155, 155, 0.3), rgba(46, 230, 230, 0.55));
 
-  /* atmosphere (radial glows + grid) */
-  --atmo-1: rgba(46, 230, 230, 0.1);
-  --atmo-2: rgba(176, 107, 255, 0.1);
-  --grid-line: rgba(255, 255, 255, 0.022);
-
-  /* gradient used for the top "DANIEL" line of the name */
-  --name-top: linear-gradient(180deg, #fff 0%, #9a9aa5 100%);
+  --spring: cubic-bezier(0.2, 0.8, 0.25, 1);
 
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --display: "Syne", sans-serif;
   --body: "Hanken Grotesk", system-ui, sans-serif;
 }
-
-/* root mode — danger-red accents (duck stays yellow; it's hard-coded) */
-:root[data-root] {
-  --cyan: #ff5470;
-  --glow-cyan: rgba(255, 84, 112, 0.5);
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light; /* native scrollbars + form controls follow the theme */
-  --bg: #f4f4f6;
-  --bg-soft: #ffffff;
-  --panel: rgba(12, 12, 24, 0.03);
-  --panel-border: rgba(12, 12, 24, 0.1);
-  --text: #15151a;
-  --text-dim: #4a4a55;
-  --text-faint: #5e5e69; /* darkened to clear WCAG AA on the light bg */
-
-  /* darker accents so they stay legible (AA) as text on a light background */
-  --cyan: #0a7d7d;
-  --violet: #7c3aed;
-  --glow-cyan: rgba(10, 155, 155, 0.3);
-  --glow-violet: rgba(124, 58, 237, 0.25);
-
-  --atmo-1: rgba(10, 155, 155, 0.1);
-  --atmo-2: rgba(124, 58, 237, 0.12);
-  --grid-line: rgba(12, 12, 24, 0.04);
-
-  --name-top: linear-gradient(180deg, #15151a 0%, #4a4a55 100%);
+/* root mode: danger-red accents */
+:root[data-root] {
+  --cyan: light-dark(#c01f3f, #ff5470);
+  --glow-cyan: rgba(255, 84, 112, 0.5);
 }
 
 /* visible keyboard focus everywhere (WCAG 2.4.7) */
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 3px solid var(--cyan);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 * {
@@ -71,54 +48,46 @@
 
 html {
   scroll-behavior: smooth;
-  overflow-x: hidden; /* belt-and-suspenders against stray horizontal scroll */
+  overflow-x: clip; /* the wisp leaves the page on the right */
 }
 
 body {
-  background: var(--bg);
+  position: relative; /* the wisp and its sparks are placed on the page */
+  background:
+    radial-gradient(
+      900px 560px at 0 0,
+      color-mix(in srgb, var(--cyan) 13%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      800px 640px at 100% 620px,
+      color-mix(in srgb, var(--violet) 12%, transparent),
+      transparent
+    ),
+    var(--bg);
   color: var(--text);
   font-family: var(--body);
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-  transition:
-    background 0.3s,
-    color 0.3s;
-}
-
-/* ── atmosphere: layered radial glows + faint grid ── */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(600px 600px at 15% 10%, var(--atmo-1), transparent 60%),
-    radial-gradient(700px 700px at 85% 90%, var(--atmo-2), transparent 60%), var(--bg);
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 100% 80% at 50% 0%, #000 30%, transparent 90%);
+  overflow-x: clip;
 }
 
 a {
   color: inherit;
-  text-decoration: none;
+}
+
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+img {
+  display: block;
 }
 
 ::selection {
   background: var(--cyan);
-  color: #04110f;
+  color: var(--bg);
 }
 
 /* thin custom scrollbar */

@@ -1,11 +1,12 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { aiUnsupported } from "./aiSupport";
 import { track } from "./analytics";
 import { config, type Lang } from "./config";
-import { Duck } from "./Duck";
+import { onceInView, prefersReducedMotion } from "./motion";
 import { Snake } from "./Snake";
 import { useAi } from "./useAi";
 import type { ThemePref } from "./useTheme";
+import { Wisp } from "./WispFigure";
 
 // checked before any model download: this browser would fetch ~1 GB and then crash
 const AI_UNSUPPORTED =
@@ -54,8 +55,8 @@ export default function Terminal({
   const bodyRef = useRef<HTMLDivElement>(null);
   const petRef = useRef<HTMLButtonElement>(null);
 
-  // poke the duck → it waddles across the bar and back to its spot
-  const runDuck = () => {
+  // poke the wisp → it waddles across the bar and back to its spot
+  const runPet = () => {
     if (running || !petRef.current) return;
     const cli = petRef.current.closest(".cli");
     const dist = (cli?.clientWidth ?? 320) - 110;
@@ -87,6 +88,61 @@ export default function Terminal({
     setFull(false);
     inputRef.current?.blur();
   };
+
+  // The terminal finds a bug: a failing test, the fix, a green test. Plays by itself the first
+  // time the terminal is on screen; any command (demo.current++) stops it.
+  const demo = useRef(0);
+  const played = useRef(false);
+  const [demoing, setDemoing] = useState(false); // mutes the live region while it plays by itself
+  const runTest = useCallback(async (typed: boolean) => {
+    const me = ++demo.current;
+    played.current = true;
+    setDemoing(!typed);
+    const calm = prefersReducedMotion();
+    const pause = async (ms: number) => {
+      if (!calm) await new Promise((r) => setTimeout(r, ms));
+      if (me !== demo.current) throw STOPPED;
+    };
+    const type = async (text: string) => {
+      const id = nextId();
+      for (let i = 0; i <= text.length; i++) {
+        const content = <span aria-hidden="true">$ {text.slice(0, i)}</span>;
+        setHistory((h) => [...h.filter((l) => l.id !== id), { id, kind: "in", content }]);
+        await pause(46);
+      }
+      await pause(320);
+    };
+    try {
+      if (!typed) await type("phpunit");
+      for (const [kind, text, ms] of TEST_RUN) {
+        if (kind === "type") await type(text);
+        else {
+          push("out", <span className={`cli-${kind}`}>{text || "\u00a0"}</span>);
+          await pause(ms);
+        }
+      }
+    } catch (e) {
+      if (e !== STOPPED) throw e;
+    } finally {
+      if (me === demo.current) setDemoing(false);
+    }
+  }, []);
+  const seen = useCallback(
+    (el: HTMLElement | null) => {
+      const play = () => {
+        if (!played.current) runTest(false);
+      };
+      if (el) return onceInView(el, play, { threshold: 0.7 });
+    },
+    [runTest],
+  );
+  useEffect(
+    () => () => {
+      demo.current++;
+      played.current = false; // StrictMode mounts twice
+    },
+    [],
+  );
 
   function answer(q: string) {
     // one line we keep updating: "thinking…" → streamed tokens → final answer
@@ -138,6 +194,9 @@ export default function Terminal({
   }
 
   function run(raw: string) {
+    demo.current++;
+    played.current = true;
+    setDemoing(false);
     const line = raw.trim();
     push("in", `${prompt} ${line}`);
     if (!line) return;
@@ -160,7 +219,7 @@ export default function Terminal({
               <b>about</b> — who I am · <b>whoami</b> — your session
             </div>
             <div>
-              <b>projects</b> — what I'm working on
+              <b>projects</b> — what I'm working on · <b>test</b> — find the bug
             </div>
             <div>
               <b>theme</b> [system|light|dark] · <b>lang</b> [en|de]
@@ -174,6 +233,10 @@ export default function Terminal({
           </div>,
         );
         break;
+      case "test":
+      case "phpunit":
+        runTest(true);
+        break;
       case "about":
         push("out", config.copy[lang].about);
         break;
@@ -186,7 +249,7 @@ export default function Terminal({
         // (they render as smaller cards), but the shell is a flat list.
         for (const p of [
           ...config.featured.map((f) => ({ name: f.name, url: f.url, text: f.description[lang] })),
-          ...config.side.map((f) => ({ name: f.name, url: f.url, text: f.blurb[lang] })),
+          ...config.side.map((f) => ({ name: f.name, url: f.url[lang], text: f.blurb[lang] })),
         ]) {
           push(
             "out",
@@ -452,9 +515,6 @@ export default function Terminal({
       onClick={() => !playing && inputRef.current?.focus()}
     >
       <div className="cli-bar">
-        <span className="cli-dots" aria-hidden>
-          <i /> <i /> <i />
-        </span>
         <span className="cli-title">
           <button
             ref={petRef}
@@ -462,13 +522,15 @@ export default function Terminal({
             className={`cli-pet-btn${running ? " running" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
-              runDuck();
+              runPet();
             }}
             onAnimationEnd={() => setRunning(false)}
-            aria-label="poke the duck"
+            aria-label="poke the wisp"
             title="poke me"
           >
-            <Duck className="cli-pet" />
+            <span className="cli-pet">
+              <Wisp small />
+            </span>
           </button>
           duckshell
         </span>
@@ -481,7 +543,7 @@ export default function Terminal({
                 ? "thinking…"
                 : ai.status === "error"
                   ? "ai unavailable"
-                  : "type help"}
+                  : null}
         </span>
         {full && (
           <button
@@ -499,7 +561,8 @@ export default function Terminal({
         )}
       </div>
 
-      <div className="cli-body" ref={bodyRef} role="log" aria-live="polite">
+      <div className="cli-body" ref={bodyRef} role="log" aria-live={demoing ? "off" : "polite"}>
+        <span className="cli-seen" ref={seen} />
         {history.map((l) => (
           <div key={l.id} className={`cli-line cli-${l.kind}`}>
             {l.content}
@@ -540,8 +603,7 @@ export default function Terminal({
 
       {!playing && (
         <div className="cli-chips">
-          <span className="cli-chips-label mono">most used</span>
-          {["about", "whoami", "ask", "snake", "sudo su"].map((c) => (
+          {["test", "about", "projects", "whoami"].map((c) => (
             <button
               key={c}
               type="button"
@@ -564,6 +626,8 @@ export default function Terminal({
 // every verb the dispatch switch handles — keeps analytics paths bounded
 const KNOWN_CMDS = new Set([
   "help",
+  "test",
+  "phpunit",
   "about",
   "whoami",
   "projects",
@@ -599,6 +663,22 @@ const KNOWN_CMDS = new Set([
   "clear",
   "echo",
 ]);
+
+const STOPPED = Symbol("stopped");
+
+// [style or "type", text, pause afterwards in ms]
+const TEST_RUN: [string, string, number][] = [
+  ["bad", "✗ a duration is never negative", 350],
+  ["dim", "  the clock was set back while it ran", 1100],
+  ["dim", "", 130],
+  ["minus", "- $start = microtime(true);", 500],
+  ["plus", "+ $start = hrtime(true);", 900],
+  ["dim", "", 130],
+  ["type", "phpunit", 0],
+  ["good", "✓ a duration is never negative", 300],
+  ["dim", "", 130],
+  ["done", "Fixed. Type help for more.", 0],
+];
 
 const JOKES = [
   "there are 10 kinds of people: those who get binary and those who don't.",

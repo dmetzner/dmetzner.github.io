@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Terminal from "./Terminal";
 
@@ -68,6 +69,40 @@ describe("Terminal command dispatch", () => {
     run("sudo rm");
     expect(p.setRoot).not.toHaveBeenCalled();
     expect(screen.getByText(/not in the sudoers file/i)).toBeTruthy();
+  });
+
+  it("a command stops the demo that plays by itself", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Terminal {...props()} />);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      run("clear");
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(screen.queryByText(/never negative/)).toBeNull();
+
+      run("test");
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(screen.getByText(/Fixed/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the demo plays to the end in StrictMode and unmutes the log", async () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <StrictMode>
+          <Terminal {...props()} />
+        </StrictMode>,
+      );
+      expect(screen.getByRole("log").getAttribute("aria-live")).toBe("off");
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(screen.getByText(/Fixed/)).toBeTruthy();
+      expect(screen.getByRole("log").getAttribute("aria-live")).toBe("polite");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("`exit` while root drops back to guest", () => {

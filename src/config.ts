@@ -4,30 +4,37 @@
 
 export type Lang = "en" | "de";
 
-export type FeaturedProject = {
+// The day job and the lead role: the two big cards at the top.
+export type Job = {
+  kind: "niceshops" | "catrobat"; // logo, scene and strip (Projects.tsx)
   name: string;
   url: string;
-  // description is per-language
+  accent: string;
   description: Record<Lang, string>;
-  language?: string;
-  tags?: Record<Lang, string[]>;
-  logo?: "niceshops" | "catrobat"; // optional brand logo rendered on the card
-  accent?: string; // optional brand accent colour (hover + logo)
-  demo?: "niceshops" | "catrobat"; // optional interactive mini-demo rendered in the card body
+  tags: Record<Lang, string[]>;
 };
 
-// A side project — rendered as a small tile under the two featured cards, so the
-// hierarchy on the page matches the real one (day job + lead role first).
-// `icon` names a file in /public/icons; `blurb` is ONE short line, not a paragraph.
+export type ProjectArt =
+  "riddlewisp" | "dailypresent" | "mulatschak" | "verso" | "callit" | "tempo";
+
+// `size` is also the place on the page: "wide" and "third" are always visible,
+// "half" comes with the first click on the button, "tool" with the second.
 export type SideProject = {
   name: string;
-  url: string;
-  icon: string; // path under /icons
+  url: Record<Lang, string>;
+  size: "wide" | "third" | "half" | "tool";
+  art?: ProjectArt; // picture on top (ProjectArt.tsx)
+  icon?: string; // or a small mark from /public/icons beside the name
   accent: string;
   blurb: Record<Lang, string>;
   tag: Record<Lang, string>;
-  demo?: "mulatschak";
 };
+
+const everywhere = (url: string): Record<Lang, string> => ({ en: url, de: url });
+const byLang = (host: string, path = "/"): Record<Lang, string> => ({
+  en: `https://${host}/en${path === "/" ? "" : path}`,
+  de: `https://${host}${path}`,
+});
 
 export const config = {
   name: "Daniel Metzner",
@@ -58,17 +65,15 @@ export const config = {
     return `${this.legalUser}@${this.emailHost}`;
   },
 
-  // FEATURED PROJECTS — hand-picked cards, rendered exactly as written here.
   featured: [
     {
+      kind: "niceshops",
       name: "niceshops",
       url: "https://www.niceshops.com",
-      logo: "niceshops",
-      accent: "#f2940e",
-      demo: "niceshops",
+      accent: "light-dark(#d97c00, #f2940e)",
       description: {
-        en: "Senior full-stack developer at niceshops — DevOps, backend, frontend. I help ship e-commerce at scale across the whole chain: from marketing to delivery.",
-        de: "Senior Full-Stack-Entwickler bei niceshops — DevOps, Backend, Frontend. Ich arbeite an E-Commerce im großen Stil mit, entlang der ganzen Kette: vom Marketing bis zur Auslieferung.",
+        en: "My day job. As a senior full-stack developer I help write the software our online shops run on: frontend, backend and DevOps.",
+        de: "Mein Hauptjob. Als Senior Full-Stack-Entwickler schreibe ich mit an der Software, auf der unsere Onlineshops laufen: Frontend, Backend und DevOps.",
       },
       tags: {
         en: ["Day job", "Full-stack", "Austria"],
@@ -76,90 +81,129 @@ export const config = {
       },
     },
     {
+      kind: "catrobat",
       name: "Catroid / Catroweb",
       url: "https://github.com/Catrobat",
-      logo: "catrobat",
-      demo: "catrobat",
+      accent: "light-dark(#0a8a8a, #2ee6e6)",
       description: {
-        en: "Catrobat's free coding apps for kids — build on your phone with Catroid, share and remix on Catroweb. I support the share platform as a lead developer and product owner.",
-        de: "Catrobats kostenlose Programmier-Apps für Kinder: mit Catroid am Handy programmieren, auf Catroweb teilen und remixen. Die Share-Plattform unterstütze ich als Lead Developer und Product Owner.",
+        en: "Catroid is an app that lets kids code their own games on the phone. On Catroweb they share their projects and remix the ones others made. Both are free and made by Catrobat, a non-profit open source project. I’m lead developer and product owner for Catroweb.",
+        de: "Catroid ist eine App, mit der Kinder am Handy eigene Spiele programmieren. Auf Catroweb teilen sie ihre Projekte und bauen die von anderen um. Beides ist gratis, dahinter steht das gemeinnützige Open-Source-Projekt Catrobat. Für Catroweb bin ich Lead Developer und Product Owner.",
       },
       tags: {
         en: ["Lead dev & PO", "Symfony", "Open source"],
         de: ["Lead Dev & PO", "Symfony", "Open Source"],
       },
     },
-  ] as FeaturedProject[],
+  ] as Job[],
 
-  // SIDE PROJECTS — smaller tiles. All six are live; the icons are each app's
-  // own mark, copied into /public/icons (never hot-linked from the other sites).
   side: [
     {
-      name: "Mulatschak",
-      url: "https://mulatschak.metzner.uk",
-      icon: "/icons/mulatschak.png",
-      accent: "#c2410c",
+      name: "Riddlewisp",
+      url: byLang("riddlewisp.metzner.uk", "/play/atlas"),
+      size: "wide",
+      art: "riddlewisp",
+      accent: "light-dark(#c9780a, #ffb43d)",
       blurb: {
-        en: "The Austrian card game — in the browser and on Android, free.",
-        de: "Das österreichische Kartenspiel — im Browser und auf Android, gratis.",
+        en: "Painted riddle stories set in real places. A wisp shows you the way.",
+        de: "Gemalte Rätselgeschichten an echten Orten. Ein Irrlicht zeigt dir den Weg.",
       },
-      tag: { en: "TypeScript", de: "TypeScript" },
-      demo: "mulatschak",
-    },
-    {
-      name: "Verso",
-      url: "https://verso.metzner.uk",
-      icon: "/icons/verso.svg",
-      accent: "#9c2f2b",
-      blurb: {
-        en: "Scan a book before you buy it — is it already on your shelf?",
-        de: "Buch scannen, bevor du es kaufst — steht es schon im Regal?",
-      },
-      tag: { en: "SvelteKit · PWA", de: "SvelteKit · PWA" },
+      tag: { en: "Ready for your first adventure?", de: "Bereit für dein erstes Abenteuer?" },
     },
     {
       name: "DailyPresent",
-      url: "https://dailypresent.metzner.uk",
-      icon: "/icons/dailypresent.svg",
-      accent: "#e9b949",
+      url: byLang("dailypresent.metzner.uk"),
+      size: "third",
+      art: "dailypresent",
+      accent: "light-dark(#b8324a, #ff7d8f)",
       blurb: {
-        en: "An advent calendar you make yourself — 24 doors, one link.",
-        de: "Ein Adventkalender zum Selbermachen — 24 Türchen, ein Link.",
+        en: "A calendar you make yourself. For Advent, a birthday or just because. You fill the doors and send one link, and one opens every day.",
+        de: "Ein Kalender zum Selbermachen. Für den Advent, einen Geburtstag oder einfach so. Du füllst die Türchen und verschickst einen Link, jeden Tag geht eines auf.",
       },
       tag: { en: "Next.js · PWA", de: "Next.js · PWA" },
     },
     {
-      name: "Call It",
-      url: "https://callit.metzner.uk",
-      icon: "/icons/callit.svg",
-      accent: "#f2b544",
+      name: "Mulatschak",
+      url: everywhere("https://mulatschak.metzner.uk"),
+      size: "third",
+      art: "mulatschak",
+      accent: "light-dark(#1b7656, #3fc795)",
       blurb: {
-        en: "The estimation question for your event — everyone guesses, one wins.",
-        de: "Die Schätzfrage für dein Event — alle tippen, einer liegt am nächsten.",
+        en: "The Austrian card game, free in the browser and on Android. Against the computer or online with friends.",
+        de: "Das österreichische Kartenspiel, gratis im Browser und auf Android. Gegen den Computer oder online mit Freunden.",
+      },
+      tag: { en: "TypeScript", de: "TypeScript" },
+    },
+    {
+      name: "Verso",
+      url: byLang("verso.metzner.uk"),
+      size: "third",
+      art: "verso",
+      accent: "light-dark(#5f35b0, #a583ee)",
+      blurb: {
+        en: "Scan a book in the shop and see at once if it’s already on your shelf at home.",
+        de: "Buch im Geschäft scannen und gleich sehen, ob es daheim schon im Regal steht.",
+      },
+      tag: { en: "SvelteKit · PWA", de: "SvelteKit · PWA" },
+    },
+    {
+      name: "Call It",
+      url: byLang("callit.metzner.uk"),
+      size: "half",
+      art: "callit",
+      accent: "light-dark(#a87a12, #e8b84a)",
+      blurb: {
+        en: "The estimation question for your event. Everyone guesses on their own phone, and the closest one wins.",
+        de: "Die Schätzfrage für dein Event. Alle tippen am eigenen Handy, und wer am nächsten liegt, gewinnt.",
       },
       tag: { en: "Next.js", de: "Next.js" },
     },
     {
       name: "Tempo",
-      url: "https://tempo.metzner.uk",
-      icon: "/icons/tempo.svg",
-      accent: "#3f86e8",
+      url: byLang("tempo.metzner.uk"),
+      size: "half",
+      art: "tempo",
+      accent: "light-dark(#2f6fd0, #6ea4f5)",
       blurb: {
         en: "A training log that stays on your device. No feed, no ads.",
-        de: "Trainingstagebuch, das am Gerät bleibt. Kein Feed, keine Werbung.",
+        de: "Ein Trainingstagebuch, das auf deinem Gerät bleibt. Kein Feed, keine Werbung.",
       },
       tag: { en: "Local-first", de: "Local-first" },
     },
     {
-      name: "Overhead",
-      url: "https://overhead.metzner.uk",
-      icon: "/icons/overhead.svg",
-      accent: "#6366f1",
+      name: "Notion Exporter",
+      url: everywhere("https://github.com/dmetzner/notion-exporter"),
+      size: "tool",
+      icon: "/icons/notion-exporter.svg",
+      accent: "light-dark(#2f6f5e, #5fbfa5)",
       blurb: {
-        en: "Send the request headers you choose — per URL, local only.",
-        de: "Genau die Request-Header senden, die du willst — pro URL, rein lokal.",
+        en: "Backs up a whole Notion workspace to your own disk, as HTML, Markdown and JSON, with every image and file.",
+        de: "Sichert einen ganzen Notion-Workspace auf die eigene Festplatte, als HTML, Markdown und JSON, samt Bildern und Dateien.",
       },
-      tag: { en: "Extension", de: "Erweiterung" },
+      tag: { en: "CLI · Open source", de: "CLI · Open Source" },
+    },
+    {
+      name: "Overhead",
+      url: everywhere("https://overhead.metzner.uk"),
+      size: "tool",
+      icon: "/icons/overhead.svg",
+      accent: "light-dark(#5457d6, #9395ff)",
+      blurb: {
+        en: "Browser extension for Chrome and Firefox. Sends exactly the request headers you set, per URL and local only.",
+        de: "Browser-Erweiterung für Chrome und Firefox. Schickt genau die Request-Header mit, die du einstellst, pro URL und rein lokal.",
+      },
+      tag: { en: "Extension · Open source", de: "Erweiterung · Open Source" },
+    },
+    {
+      name: "Earshot",
+      url: everywhere("https://github.com/dmetzner/earshot"),
+      size: "tool",
+      icon: "/icons/earshot.svg",
+      accent: "light-dark(#b4431f, #f0805a)",
+      blurb: {
+        en: "All your web chats in one window. The menu bar tells you where something new is waiting.",
+        de: "Alle Web-Chats in einem Fenster. In der Menüleiste steht, wo etwas Neues wartet.",
+      },
+      tag: { en: "macOS, Windows · Open source", de: "macOS, Windows · Open Source" },
     },
   ] as SideProject[],
 
@@ -193,21 +237,35 @@ export const config = {
   // Add or tweak wording per language. `de` = German, `en` = English.
   copy: {
     en: {
+      title: "Daniel Metzner, Software Developer and Product Owner",
       status: "based in austria",
-      role: "Full-stack Developer",
+      role: "Software Developer & Product Owner",
       about:
-        "Solving problems is what I enjoy most — from the database up to the interface. " +
-        "Security and open source matter to me, and I like passing on what I know. " +
-        "When I’m not with my family or coding, you’ll usually find me doing sport.",
+        "I enjoy solving problems, whether they sit in the database or in the interface. What interests me most right now is AI: I like to try new things right away and see what I can build with them. Security and open source matter to me, and I write down what I learn. When I’m not with my family or coding, you’ll usually find me doing sport.",
       cta: "Got an idea? Let’s hear it.",
       copied: "copied ✓",
+      email: "Copy email",
       projectsTitle: "Currently working on",
-      projectsSub: "",
+      orderTitle: "An order on its way",
+      orderShop: "Shop",
+      orderOrder: "Order",
+      orderWarehouse: "Warehouse",
+      orderShipping: "Shipping",
+      orderDevops: "DevOps",
+      brands: "Shops & in-house brands",
+      uploadFile: "Upload",
+      uploadScan: "Virus scan",
+      uploadOnline: "Online",
+      uploadReview: "Image check",
+      trending: "Trending on the platform",
+      sceneReplay: "Play again",
       sideTitle: "Side projects",
+      moreProjects: "More projects",
+      moreTools: "And the tools",
+      showLess: "Show less",
       writingTitle: "Writing",
-      writingSub: "Latest from my Today I Learned blog, til.metzner.uk",
+      writingSub: "Things I learned while building, from my blog til.metzner.uk",
       writingAll: "all posts →",
-      footer: "built with react + typescript + claude",
       impressum: "Imprint",
       privacy: "Privacy",
       roomIdle: "live",
@@ -220,21 +278,35 @@ export const config = {
       roomHint: "opt-in · connects only when you join · no cookies, nothing stored",
     },
     de: {
+      title: "Daniel Metzner, Softwareentwickler und Product Owner",
       status: "aus österreich",
-      role: "Full-Stack-Entwickler · Dipl.-Ing.",
+      role: "Softwareentwickler & Product Owner · Dipl.-Ing.",
       about:
-        "Probleme zu lösen macht mir einfach Spaß — von der Datenbank bis ins Interface. " +
-        "Sicherheit und Open Source liegen mir am Herzen, und ich gebe mein Wissen gern weiter. " +
-        "Wenn ich nicht bei der Familie oder am Coden bin, findet man mich meistens beim Sport.",
+        "Probleme zu lösen macht mir Spaß, egal ob sie in der Datenbank stecken oder in der Oberfläche. Am meisten beschäftigt mich gerade KI: Ich probiere Neues gern gleich aus und schaue, was sich damit bauen lässt. Sicherheit und Open Source sind mir wichtig, und was ich lerne, schreibe ich auf. Wenn ich nicht bei der Familie bin oder code, findet man mich meistens beim Sport.",
       cta: "Idee im Kopf? Her damit.",
       copied: "kopiert ✓",
+      email: "E-Mail kopieren",
       projectsTitle: "Woran ich gerade arbeite",
-      projectsSub: "",
+      orderTitle: "Eine Bestellung auf dem Weg",
+      orderShop: "Shop",
+      orderOrder: "Bestellung",
+      orderWarehouse: "Lager",
+      orderShipping: "Versand",
+      orderDevops: "DevOps",
+      brands: "Shops & Eigenmarken",
+      uploadFile: "Upload",
+      uploadScan: "Virenscan",
+      uploadOnline: "Online",
+      uploadReview: "Bildprüfung",
+      trending: "Gerade beliebt auf der Plattform",
+      sceneReplay: "Noch einmal",
       sideTitle: "Eigene Projekte",
+      moreProjects: "Mehr Projekte",
+      moreTools: "Und die Werkzeuge",
+      showLess: "Weniger zeigen",
       writingTitle: "Beiträge",
-      writingSub: "Das Neueste aus meinem Today-I-Learned-Blog auf til.metzner.uk",
+      writingSub: "Was ich beim Bauen lerne, aus meinem Blog til.metzner.uk",
       writingAll: "alle Beiträge →",
-      footer: "gebaut mit react + typescript + claude",
       impressum: "Impressum",
       privacy: "Datenschutz",
       roomIdle: "live",
@@ -250,118 +322,29 @@ export const config = {
 };
 
 // ─────────────────────────────────────────────────────────────
-//  niceshops brands — the shops & own-labels shown in the card's
-//  logo marquee. `path` is relative to niceshops.com; `logo` is a
-//  self-hosted file in public/brands/ (240px wide, taken from the
-//  niceshops storefront's own brand slider) so no visitor IP reaches
-//  the storefront's CDN.
+//  The shops and in-house brands on the niceshops card. The logos are self-hosted
+//  (public/brands/), so no visitor IP reaches niceshops.com before a click.
 // ─────────────────────────────────────────────────────────────
-export type Brand = { name: string; path: string; logo: string };
-
-export const niceshopsBrands: Brand[] = [
-  {
-    name: "3DJake",
-    path: "/shops/3djake",
-    logo: "/brands/3djake.webp",
-  },
-  {
-    name: "PURE SKIN FOOD",
-    path: "/eigenmarken/pure-skin-food",
-    logo: "/brands/pure-skin-food.webp",
-  },
-  {
-    name: "Ecco Verde",
-    path: "/shops/ecco-verde",
-    logo: "/brands/ecco-verde.webp",
-  },
-  {
-    name: "Ayurveda101",
-    path: "/shops/ayurveda101",
-    logo: "/brands/ayurveda101.webp",
-  },
-  {
-    name: "Ecosplendo",
-    path: "/shops/ecosplendo",
-    logo: "/brands/ecosplendo.webp",
-  },
-  {
-    name: "bloomling",
-    path: "/shops/bloomling",
-    logo: "/brands/bloomling.webp",
-  },
-  {
-    name: "Cosmeterie",
-    path: "/shops/cosmeterie",
-    logo: "/brands/cosmeterie.webp",
-  },
-  {
-    name: "Equus Vitalis",
-    path: "/shops/equus-vitalis",
-    logo: "/brands/equus-vitalis.webp",
-  },
-  {
-    name: "From Austria",
-    path: "/shops/from-austria",
-    logo: "/brands/from-austria.webp",
-  },
-  {
-    name: "Peganto",
-    path: "/shops/peganto",
-    logo: "/brands/peganto.webp",
-  },
-  {
-    name: "Babymondino",
-    path: "/shops/babymondino",
-    logo: "/brands/babymondino.webp",
-  },
-  {
-    name: "Geero",
-    path: "/eigenmarken/geero",
-    logo: "/brands/geero.webp",
-  },
-  {
-    name: "Interismo",
-    path: "/shops/interismo",
-    logo: "/brands/interismo.webp",
-  },
-  {
-    name: "oh feliz",
-    path: "/shops/oh-feliz",
-    logo: "/brands/oh-feliz.webp",
-  },
-  {
-    name: "olibetta",
-    path: "/shops/olibetta",
-    logo: "/brands/olibetta.webp",
-  },
-  {
-    name: "Piccantino",
-    path: "/shops/piccantino",
-    logo: "/brands/piccantino.webp",
-  },
-  {
-    name: "playPolis",
-    path: "/shops/playpolis",
-    logo: "/brands/playpolis.webp",
-  },
-  {
-    name: "pools.shop",
-    path: "/shops/pools-shop",
-    logo: "/brands/pools-shop.webp",
-  },
-  {
-    name: "saaza",
-    path: "/shops/saaza",
-    logo: "/brands/saaza.webp",
-  },
-  {
-    name: "VitalAbo",
-    path: "/shops/vitalabo",
-    logo: "/brands/vitalabo.webp",
-  },
-  {
-    name: "Zoolini",
-    path: "/shops/zoolini",
-    logo: "/brands/zoolini.webp",
-  },
+export const niceshopsBrands = [
+  { name: "3DJake", logo: "/brands/3djake.webp" },
+  { name: "PURE SKIN FOOD", logo: "/brands/pure-skin-food.webp" },
+  { name: "Ecco Verde", logo: "/brands/ecco-verde.webp" },
+  { name: "Ayurveda101", logo: "/brands/ayurveda101.webp" },
+  { name: "Ecosplendo", logo: "/brands/ecosplendo.webp" },
+  { name: "bloomling", logo: "/brands/bloomling.webp" },
+  { name: "Cosmeterie", logo: "/brands/cosmeterie.webp" },
+  { name: "Equus Vitalis", logo: "/brands/equus-vitalis.webp" },
+  { name: "From Austria", logo: "/brands/from-austria.webp" },
+  { name: "Peganto", logo: "/brands/peganto.webp" },
+  { name: "Babymondino", logo: "/brands/babymondino.webp" },
+  { name: "Geero", logo: "/brands/geero.webp" },
+  { name: "Interismo", logo: "/brands/interismo.webp" },
+  { name: "oh feliz", logo: "/brands/oh-feliz.webp" },
+  { name: "olibetta", logo: "/brands/olibetta.webp" },
+  { name: "Piccantino", logo: "/brands/piccantino.webp" },
+  { name: "playPolis", logo: "/brands/playpolis.webp" },
+  { name: "pools.shop", logo: "/brands/pools-shop.webp" },
+  { name: "saaza", logo: "/brands/saaza.webp" },
+  { name: "VitalAbo", logo: "/brands/vitalabo.webp" },
+  { name: "Zoolini", logo: "/brands/zoolini.webp" },
 ];

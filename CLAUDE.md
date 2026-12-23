@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-`daniel.metzner.uk` — single-page dark-neon portfolio with an interactive terminal
+`daniel.metzner.uk` — single-page portfolio (light + dark) with an interactive terminal
 ("duckshell"). Human-facing description and deploy setup: `README.md`.
 
 ## The gate
@@ -46,6 +46,12 @@ formatting. Vitest runs in `node`; a DOM test opts in per file with
 - `src/config.ts` — EDIT HERE. All personal content: name, links, featured projects, copy
   (en + de), blog feed, analytics toggle. Components read from this.
 - `src/Terminal.tsx` — the duckshell CLI: command dispatch + render.
+- `src/Projects.tsx` — the project cards. `ProjectArt.tsx` draws the picture on a side project,
+  `Scenes.tsx` the two animated scenes on the job cards. One link per card, nothing nested in it.
+- `src/WispFigure.tsx` / `src/wisp.ts` — the wisp, ONE character: it rests on the portrait, the
+  Riddlewisp card, the terminal bar or the footer line. `html[data-wisp]` shows one copy at a time.
+- `src/motion.ts` — reduced motion, "first time on screen", pause after 20 s without input.
+- `public/img/` — every picture as `.avif` + `.webp` (`Picture.tsx`; `config.test.ts` checks pairs).
 - `src/useAi.ts` / `src/aiWorker.ts` — local-LLM hook + Transformers.js Web Worker.
 - `src/Legal.tsx` — Impressum + Datenschutzerklärung modals.
 
@@ -63,5 +69,11 @@ formatting. Vitest runs in `node`; a DOM test opts in per file with
   paint. Keep it consistent with `useTheme.ts` (system/light/dark).
 - **Root mode** (`sudo su`) sets `data-root` on `<html>` and makes hero text `contentEditable`;
   edits persist to `localStorage` per language. `reset` clears them.
+- **CSS shows the finished state; motion is added** inside `prefers-reduced-motion: no-preference`
+  in `App.css`. New animations go there, so the calm page never misses content.
+- **Colours are `light-dark()` pairs** in `index.css`. The terminal and the scenes set
+  `color-scheme: dark` and stay dark in both themes; `build.cssTarget` keeps that working.
+- **WebKit screenshots ignore `backface-visibility`** (Playwright and `WKWebView` alike), so
+  mid-spin pictures of the portrait coin look wrong there.
 - **Room state is ephemeral** (presence + broadcast, no DB tables) and shares one EU Supabase
   project with the TIL blog's likes.

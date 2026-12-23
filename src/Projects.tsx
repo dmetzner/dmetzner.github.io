@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useState } from "react";
 import { config, type Job, type Lang, niceshopsBrands, type SideProject } from "./config";
 import { onceInView, reveal } from "./motion";
+import { NewTab } from "./NewTab";
 import { ProjectArt } from "./ProjectArt";
 import { OrderScene, UploadScene } from "./Scenes";
 import { fetchTrending, type TrendingProject } from "./trending";
@@ -136,6 +137,7 @@ export function JobCard({ job, lang }: { job: Job; lang: Lang }) {
         <Logo />
         <a href={job.url} target="_blank" rel="noreferrer">
           {job.name}
+          <NewTab lang={lang} />
         </a>
       </h3>
       <p>{job.description[lang]}</p>
@@ -167,6 +169,7 @@ export function SideCard({ project, lang }: { project: SideProject; lang: Lang }
         <p>{project.blurb[lang]}</p>
         <span className="card-tag">{project.tag[lang]}</span>
       </div>
+      <NewTab lang={lang} />
     </a>
   );
 }

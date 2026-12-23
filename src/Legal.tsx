@@ -110,7 +110,7 @@ function Privacy({ de }: { de: boolean }) {
 
       {config.analytics.goatcounter && (
         <>
-          <h3>Reichweitenmessung</h3>
+          <h3>Reichweiten&shy;messung</h3>
           <p>
             Zur anonymen, cookielosen Reichweitenmessung wird GoatCounter eingesetzt. Erfasst werden
             aggregierte Seitenaufrufe sowie anonyme Nutzungs-Ereignisse (z. B. welche
@@ -121,7 +121,7 @@ function Privacy({ de }: { de: boolean }) {
         </>
       )}
 
-      <h3>Catrobat-Projektvorschau</h3>
+      <h3>Catrobat-Projekt&shy;vorschau</h3>
       <p>
         Sobald du zum Catroweb-Projekt scrollst, lädt dein Browser die aktuell beliebten Projekte
         samt Vorschaubildern von share.catrobat.org; dabei wird deine IP-Adresse an den Betreiber
@@ -129,7 +129,7 @@ function Privacy({ de }: { de: boolean }) {
         Interesse an der Darstellung des Projekts (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
 
-      <h3>Fehlerprotokollierung</h3>
+      <h3>Fehler&shy;protokol&shy;lierung</h3>
       <p>
         Tritt auf dieser Seite ein JavaScript-Fehler auf, wird ein Fehlerbericht an GlitchTip
         (app.glitchtip.com) gesendet: Fehlermeldung und Stacktrace. Technisch bedingt erreichen

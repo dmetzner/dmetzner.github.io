@@ -115,20 +115,21 @@ img {
   background: #2a2a31;
 }
 
-/* the pause button (motion.ts) */
-.still *,
-.still *::before,
-.still *::after {
-  animation: none !important;
-}
-
+/* reduced motion in the system settings, or the pause button (motion.ts) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+.still,
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }

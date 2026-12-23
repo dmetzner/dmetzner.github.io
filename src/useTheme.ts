@@ -6,6 +6,7 @@ export type Theme = "light" | "dark";
 
 const KEY = "theme";
 const ORDER: ThemePref[] = ["system", "light", "dark"];
+export const nextTheme = (p: ThemePref) => ORDER[(ORDER.indexOf(p) + 1) % ORDER.length];
 
 function systemTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -48,6 +49,6 @@ export function useTheme(): [ThemePref, Theme, () => void, (p: ThemePref) => voi
     document.documentElement.dataset.theme = resolved;
   }, [resolved]);
 
-  const cycle = () => setPref((p) => ORDER[(ORDER.indexOf(p) + 1) % ORDER.length]);
+  const cycle = () => setPref(nextTheme);
   return [pref, resolved, cycle, setPref];
 }

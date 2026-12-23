@@ -11,12 +11,13 @@ import {
   useRevealAtOnce,
   useSystemIsCalm,
 } from "./motion";
+import { NewTab } from "./NewTab";
 import { Picture } from "./Picture";
 import { JobCard, SideCard } from "./Projects";
 import Room from "./Room";
 import Terminal from "./Terminal";
 import { useLang } from "./useLang";
-import { useTheme } from "./useTheme";
+import { nextTheme, useTheme } from "./useTheme";
 import { type TilPost, useTil } from "./useTil";
 import { Wisp } from "./WispFigure";
 import { mountWisp } from "./wisp";
@@ -104,7 +105,7 @@ function CopyEmailButton({
 
 // The profile portrait is a coin: tap to spin it on its Y-axis. The wisp sits on the shoulder
 // in front and fills the reverse side.
-function Coin({ label }: { label: string }) {
+function Coin({ lang }: { lang: Lang }) {
   // +540° per tap = 1.5 turns, so it always lands on the opposite face with a
   // satisfying coin-toss spin (180° would also alternate, but reads as a flip).
   const [taps, setTaps] = useState(0);
@@ -114,8 +115,8 @@ function Coin({ label }: { label: string }) {
       className={`coin rise${taps % 2 ? " flipped" : ""}`}
       style={{ transform: `rotateY(${taps * 540}deg)` }}
       onClick={() => setTaps((n) => n + 1)}
-      aria-label={label}
-      title="flip me"
+      aria-label={config.copy[lang].coin}
+      title={config.copy[lang].coinTip}
     >
       <span className="coin-face coin-front">
         <Picture name="portrait" width={358} height={391} lazy={false} />
@@ -229,6 +230,7 @@ function Post({ post, lang }: { post: TilPost; lang: Lang }) {
         <span className="post-arrow">
           <Stroke d="M5 12h14M13 6l6 6-6 6" />
         </span>
+        <NewTab lang={lang} />
       </a>
     </li>
   );
@@ -257,6 +259,14 @@ export default function App() {
 
   useIdlePause();
   useRevealAtOnce();
+
+  // Escape hides the tooltip of the controls until the mouse or the focus moves on
+  const [tipsOff, setTipsOff] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTipsOff(true);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const wispRef = useRef<HTMLDivElement>(null);
   const calm = useReducedMotion();
@@ -310,6 +320,7 @@ export default function App() {
         }
       : {};
 
+  const themeLabel = { system: t.toSystem, light: t.toLight, dark: t.toDark }[nextTheme(themePref)];
   const themeIcon =
     themePref === "system" ? <SystemIcon /> : themePref === "light" ? <SunIcon /> : <MoonIcon />;
 
@@ -321,9 +332,14 @@ export default function App() {
       <main>
         <div className="hero-top wrap">
           {/* ── CONTROLS: theme + language ── */}
-          <div className="controls">
+          <div
+            className={`controls${tipsOff ? " tips-off" : ""}`}
+            onPointerOver={() => setTipsOff(false)}
+            onPointerLeave={() => setTipsOff(false)}
+            onFocus={() => setTipsOff(false)}
+          >
             {root && (
-              <span className="root-badge mono" title="root mode — text is editable">
+              <span className="root-badge mono" title={t.rootTip}>
                 ● root
               </span>
             )}
@@ -333,7 +349,7 @@ export default function App() {
                 className="round-btn"
                 onClick={toggleMotion}
                 aria-label={motionLabel}
-                title={motionLabel}
+                data-tip={motionLabel}
               >
                 <MotionIcon paused={calm} />
               </button>
@@ -342,8 +358,8 @@ export default function App() {
               type="button"
               className="round-btn"
               onClick={cycleTheme}
-              aria-label={`${t.theme} ${t[themePref]}`}
-              title={`theme: ${themePref}`}
+              aria-label={themeLabel}
+              data-tip={themeLabel}
             >
               {themeIcon}
             </button>
@@ -355,6 +371,7 @@ export default function App() {
                 aria-pressed={lang === "en"}
                 aria-label="EN, English"
                 lang="en"
+                data-tip={lang === "en" ? undefined : t.toOtherLang}
                 onClick={() => setLang("en")}
               >
                 EN
@@ -366,6 +383,7 @@ export default function App() {
                 aria-pressed={lang === "de"}
                 aria-label="DE, Deutsch"
                 lang="de"
+                data-tip={lang === "de" ? undefined : t.toOtherLang}
                 onClick={() => setLang("de")}
               >
                 DE
@@ -417,6 +435,7 @@ export default function App() {
               <div className="cta rise">
                 <a className="btn primary" href={config.linkedin} target="_blank" rel="noreferrer">
                   LinkedIn
+                  <NewTab lang={lang} />
                 </a>
                 <a
                   className="btn"
@@ -425,12 +444,13 @@ export default function App() {
                   rel="noreferrer"
                 >
                   GitHub
+                  <NewTab lang={lang} />
                 </a>
                 <CopyEmailButton className="btn" idleLabel={t.email} copiedLabel={t.copied} />
               </div>
             </div>
             <div className="avatar">
-              <Coin label={t.coin} />
+              <Coin lang={lang} />
             </div>
           </section>
         </div>
@@ -469,6 +489,7 @@ export default function App() {
               rel="noreferrer"
             >
               {t.writingAll}
+              <NewTab lang={lang} />
             </a>
           </section>
         )}
@@ -500,13 +521,16 @@ export default function App() {
         <div>
           <a href={config.linkedin} target="_blank" rel="noreferrer">
             linkedin
+            <NewTab lang={lang} />
           </a>
           <a href={`https://github.com/${config.githubUser}`} target="_blank" rel="noreferrer">
             github
+            <NewTab lang={lang} />
           </a>
           <CopyEmailButton idleLabel="email" copiedLabel={t.copied} label={t.emailFooter} />
           <a href={config.buymeacoffee} target="_blank" rel="noreferrer">
             coffee
+            <NewTab lang={lang} />
           </a>
         </div>
         <div>

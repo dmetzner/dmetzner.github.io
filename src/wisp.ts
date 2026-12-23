@@ -232,6 +232,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   }
 
   function planWalk(ms: number) {
+    if (calm) return;
     nextWalk = Math.max(nextWalk, performance.now() + ms);
     clearTimeout(timer);
     timer = window.setTimeout(plan, nextWalk - performance.now() + 50);
@@ -283,5 +284,6 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   return () => {
     clearTimeout(timer);
     off.abort();
+    for (const s of document.querySelectorAll(".spark")) s.remove();
   };
 }

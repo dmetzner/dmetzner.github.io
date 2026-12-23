@@ -3,10 +3,11 @@ import { flushSync } from "react-dom";
 import { aiUnsupported } from "./aiSupport";
 import { track } from "./analytics";
 import { config, type Lang } from "./config";
-import { onceInView, prefersReducedMotion } from "./motion";
+import { onceInView, prefersReducedMotion, useReducedMotion } from "./motion";
+import { NewTab } from "./NewTab";
 import { Snake } from "./Snake";
 import { useAi } from "./useAi";
-import type { ThemePref } from "./useTheme";
+import { nextTheme, type ThemePref } from "./useTheme";
 import { Wisp } from "./WispFigure";
 
 // checked before any model download: this browser would fetch ~1 GB and then crash
@@ -45,6 +46,10 @@ export default function Terminal({
   const [, setRecallIdx] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [running, setRunning] = useState(false);
+  const calm = useReducedMotion();
+  useEffect(() => {
+    if (calm) setRunning(false); // a cancelled animation has no animationend
+  }, [calm]);
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
   // on mobile the soft keyboard eats ~90% of the inline terminal, so once the
   // user actually types we promote it to a full-screen sheet (output + input
@@ -258,17 +263,15 @@ export default function Terminal({
               <span className="cli-accent">{p.name}</span> — <span lang={lang}>{p.text}</span>{" "}
               <a href={p.url} target="_blank" rel="noreferrer">
                 {p.url.replace(/^https?:\/\//, "")}
+                <NewTab lang={lang} />
               </a>
             </span>,
           );
         }
         break;
       case "theme": {
-        const order: ThemePref[] = ["system", "light", "dark"];
         const target: ThemePref =
-          a === "light" || a === "dark" || a === "system"
-            ? a
-            : order[(order.indexOf(themePref) + 1) % order.length];
+          a === "light" || a === "dark" || a === "system" ? a : nextTheme(themePref);
         setTheme(target);
         push("out", `theme → ${target}`);
         break;
@@ -531,8 +534,9 @@ export default function Terminal({
               runPet();
             }}
             onAnimationEnd={() => setRunning(false)}
-            aria-label="poke the wisp"
-            title="poke me"
+            lang={lang}
+            aria-label={config.copy[lang].poke}
+            title={config.copy[lang].pokeTip}
           >
             <span className="cli-pet">
               <Wisp small />
@@ -559,8 +563,9 @@ export default function Terminal({
               e.stopPropagation();
               closeFull();
             }}
-            aria-label="close fullscreen terminal"
-            title="close"
+            lang={lang}
+            aria-label={config.copy[lang].sheetClose}
+            title={config.copy[lang].close}
           >
             ✕
           </button>

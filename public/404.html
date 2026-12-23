@@ -14,6 +14,7 @@
             : matchMedia("(prefers-color-scheme: light)").matches
               ? "light"
               : "dark";
+        if (localStorage.getItem("motion") === "off") document.documentElement.className = "still";
       } catch (e) {}
     </script>
     <style>
@@ -70,6 +71,9 @@
         height: auto;
         animation: bob 2.8s ease-in-out;
       }
+      .still .wisp {
+        animation: none;
+      }
       @keyframes bob {
         50% {
           transform: translateY(-6px) rotate(-3deg);
@@ -123,5 +127,19 @@
       <p>this page waddled off. let's get you back to dry land.</p>
       <a href="/">← back home</a>
     </main>
+    <script>
+      // same rule as src/useLang.ts
+      let lang;
+      try {
+        lang = localStorage.getItem("lang");
+      } catch {}
+      if (lang !== "en" && lang !== "de") lang = navigator.language.slice(0, 2).toLowerCase();
+      if (lang === "de") {
+        document.documentElement.lang = "de";
+        document.querySelector("p").textContent =
+          "Diese Seite ist davongewatschelt. Ab zurück ins Trockene.";
+        document.querySelector("a").textContent = "← zur Startseite";
+      }
+    </script>
   </body>
 </html>

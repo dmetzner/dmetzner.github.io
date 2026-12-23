@@ -8,6 +8,9 @@ export default defineConfig({
   base: "/",
   // transformers.js ships its own prebuilt wasm/ort — let Vite leave it alone
   optimizeDeps: { exclude: ["@huggingface/transformers"] },
+  // Keep light-dark() as it is: the fallback Vite writes for older browsers is resolved once
+  // on :root and breaks parts that are always dark (the terminal, the scenes).
+  build: { cssTarget: ["chrome123", "firefox120", "safari17.5"] },
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],

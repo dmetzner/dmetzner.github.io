@@ -1,22 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 const reduced = () =>
   typeof window === "undefined"
     ? undefined
     : window.matchMedia?.("(prefers-reduced-motion: reduce)");
 
-export const prefersReducedMotion = () => reduced()?.matches ?? false;
+// The pause button sets `html.still`, which shows the same calm page as reduced motion in the
+// system settings. It is read before the first render, so nothing starts to move. `at-once`
+// (see useRevealAtOnce) keeps the page from fading in again when the motion comes back.
+const KEY = "motion";
+try {
+  if (localStorage.getItem(KEY) === "off")
+    document.documentElement.classList.add("still", "at-once");
+} catch {}
 
-export function useReducedMotion(): boolean {
-  const [calm, setCalm] = useState(prefersReducedMotion);
-  useEffect(() => {
-    const mql = reduced();
-    const sync = () => setCalm(mql?.matches ?? false);
-    mql?.addEventListener("change", sync);
-    return () => mql?.removeEventListener("change", sync);
-  }, []);
-  return calm;
+export function toggleMotion() {
+  const still = document.documentElement.classList.toggle("still");
+  document.documentElement.classList.add("at-once");
+  try {
+    if (still) localStorage.setItem(KEY, "off");
+    else localStorage.removeItem(KEY);
+  } catch {}
+  window.dispatchEvent(new Event("still"));
 }
+
+const systemIsCalm = () => reduced()?.matches ?? false;
+export const prefersReducedMotion = () =>
+  systemIsCalm() || document.documentElement.classList.contains("still");
+
+const subscribe = (sync: () => void) => {
+  const mql = reduced();
+  mql?.addEventListener("change", sync);
+  window.addEventListener("still", sync);
+  return () => {
+    mql?.removeEventListener("change", sync);
+    window.removeEventListener("still", sync);
+  };
+};
+export const useReducedMotion = () => useSyncExternalStore(subscribe, prefersReducedMotion);
+export const useSystemIsCalm = () => useSyncExternalStore(subscribe, systemIsCalm);
 
 // Runs onView once, the first time the element is on screen. Returns the cleanup, so it can
 // be the body of a callback ref. Without IntersectionObserver (jsdom) it runs right away.

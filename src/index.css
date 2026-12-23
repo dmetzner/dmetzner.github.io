@@ -27,6 +27,14 @@
   color-scheme: dark;
 }
 
+@media (prefers-contrast: more) {
+  :root {
+    --panel-border: light-dark(#6b6b78, #8b8b94);
+    --text-dim: var(--text);
+    --text-faint: var(--text);
+  }
+}
+
 /* root mode: danger-red accents */
 :root[data-root] {
   --cyan: light-dark(#c01f3f, #ff5470);
@@ -49,6 +57,7 @@
 html {
   scroll-behavior: smooth;
   overflow-x: clip; /* the wisp leaves the page on the right */
+  scroll-padding-bottom: 72px; /* keyboard focus must not end up below the live pill */
 }
 
 body {
@@ -67,7 +76,8 @@ body {
     var(--bg);
   color: var(--text);
   font-family: var(--body);
-  font-size: 17px;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
   line-height: 1.6;
   overflow-x: clip;
 }
@@ -103,6 +113,13 @@ img {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #2a2a31;
+}
+
+/* the pause button (motion.ts) */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { aiUnsupported } from "./aiSupport";
 import { track } from "./analytics";
 import { config, type Lang } from "./config";
@@ -57,7 +58,7 @@ export default function Terminal({
 
   // poke the wisp → it waddles across the bar and back to its spot
   const runPet = () => {
-    if (running || !petRef.current) return;
+    if (prefersReducedMotion() || running || !petRef.current) return;
     const cli = petRef.current.closest(".cli");
     const dist = (cli?.clientWidth ?? 320) - 110;
     petRef.current.style.setProperty("--run-x", `${dist}px`);
@@ -82,7 +83,8 @@ export default function Terminal({
   }, [full]);
 
   const isMobile = () =>
-    typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches;
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 760px) and (hover: none)").matches;
 
   const closeFull = () => {
     setFull(false);
@@ -98,9 +100,8 @@ export default function Terminal({
     const me = ++demo.current;
     played.current = true;
     setDemoing(!typed);
-    const calm = prefersReducedMotion();
     const pause = async (ms: number) => {
-      if (!calm) await new Promise((r) => setTimeout(r, ms));
+      if (!prefersReducedMotion()) await new Promise((r) => setTimeout(r, ms));
       if (me !== demo.current) throw STOPPED;
     };
     const type = async (text: string) => {
@@ -238,7 +239,7 @@ export default function Terminal({
         runTest(true);
         break;
       case "about":
-        push("out", config.copy[lang].about);
+        push("out", <span lang={lang}>{config.copy[lang].about}</span>);
         break;
       case "whoami":
         whoami();
@@ -254,7 +255,7 @@ export default function Terminal({
           push(
             "out",
             <span>
-              <span className="cli-accent">{p.name}</span> — {p.text}{" "}
+              <span className="cli-accent">{p.name}</span> — <span lang={lang}>{p.text}</span>{" "}
               <a href={p.url} target="_blank" rel="noreferrer">
                 {p.url.replace(/^https?:\/\//, "")}
               </a>
@@ -512,7 +513,12 @@ export default function Terminal({
   return (
     <div
       className={`cli${root ? " cli-root" : ""}${full ? " cli-full" : ""}`}
+      lang="en"
       onClick={() => !playing && inputRef.current?.focus()}
+      // the sheet covers the page, so it must not stay open when the focus moves on
+      onBlur={(e) => {
+        if (full && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setFull(false);
+      }}
     >
       <div className="cli-bar">
         <span className="cli-title">
@@ -561,20 +567,28 @@ export default function Terminal({
         )}
       </div>
 
-      <div className="cli-body" ref={bodyRef} role="log" aria-live={demoing ? "off" : "polite"}>
+      <div className="cli-body" ref={bodyRef}>
         <span className="cli-seen" ref={seen} />
-        {history.map((l) => (
-          <div key={l.id} className={`cli-line cli-${l.kind}`}>
-            {l.content}
-          </div>
-        ))}
+        <div
+          role="log"
+          aria-label="terminal output"
+          aria-live={demoing ? "off" : "polite"}
+          aria-busy={ai.status === "generating"}
+        >
+          {history.map((l) => (
+            <div key={l.id} className={`cli-line cli-${l.kind}`}>
+              {l.content}
+            </div>
+          ))}
+        </div>
 
         {playing ? (
           <Snake
             onExit={(score) => {
-              setPlaying(false);
+              flushSync(() => setPlaying(false)); // brings the input back
               push("sys", `snake over — score ${score}. gg.`);
-              inputRef.current?.focus();
+              // on a phone the focus would open the sheet again
+              if (full || !isMobile()) inputRef.current?.focus();
             }}
           />
         ) : (

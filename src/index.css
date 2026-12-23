@@ -27,7 +27,7 @@
   color-scheme: dark;
 }
 
-/* root mode: danger-red accents (the ducks stay yellow) */
+/* root mode: danger-red accents */
 :root[data-root] {
   --cyan: light-dark(#c01f3f, #ff5470);
   --glow-cyan: rgba(255, 84, 112, 0.5);

@@ -29,6 +29,7 @@ const accent = (color: string) => ({ "--accent": color }) as CSSProperties;
 
 // Starts the logos (the strip hides most of them, so lazy loading alone would come too late)
 // and lets an idle strip glide on until no tile is cut off (events from motion.ts).
+// It stops through the style: after a pause() from JavaScript the hover rule would do nothing.
 const runStrip = (track: HTMLDivElement | null) => {
   if (!track) return;
   let timer = 0;
@@ -37,13 +38,15 @@ const runStrip = (track: HTMLDivElement | null) => {
     const step = Number(strip()?.effect?.getTiming().duration) / niceshopsBrands.length;
     if (step)
       timer = window.setTimeout(
-        () => strip()?.pause(),
+        () => {
+          track.style.animationPlayState = "paused";
+        },
         step - (Number(strip().currentTime) % step),
       );
   };
   const go = () => {
     clearTimeout(timer);
-    if (strip()?.playState === "paused") strip().play();
+    track.style.animationPlayState = "";
   };
   const load = () => {
     for (const img of track.querySelectorAll("img")) img.loading = "eager";

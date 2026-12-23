@@ -74,9 +74,10 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   const find = (selector: string) => document.querySelector<HTMLElement>(selector);
   const perch = find(".perch");
   const nest = find(".nest");
+  const big = find(".big-wisp");
   const bar = find(".cli-pet");
   const footer = find(".footer-walk");
-  if (!perch || !nest || !bar || !footer) return;
+  if (!perch || !big || !nest || !bar || !footer) return;
   const spots = { perch, nest, bar, footer };
   const off = new AbortController();
   const visible = { nest: false, bar: false, footer: false };
@@ -89,8 +90,10 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
     html.dataset.wisp = flying ? "away" : at;
     wisp.style.visibility = flying ? "visible" : "hidden";
   };
+  const flipped = () => !!perch.closest(".flipped");
   const box = (spot: Spot): Box => {
-    const r = spots[spot].getBoundingClientRect();
+    const el = spot === "perch" && flipped() ? big : spots[spot];
+    const r = el.getBoundingClientRect();
     return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
   };
   const onScreen = (b: Box) => b.y + b.h > scrollY && b.y < scrollY + innerHeight;
@@ -116,6 +119,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
     off.signal.addEventListener("abort", cancel);
     let n = 0;
     const sparks = setInterval(() => {
+      if (flight.playState !== "running") return;
       const done = Number(flight.currentTime ?? 0) / duration;
       const [x, y] = trail[Math.min(FRAMES, Math.round(done * FRAMES))];
       spark(x, y + (Number.parseFloat(wisp.style.top) || 0), n++);
@@ -140,7 +144,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
     if (phone && from === "perch" && scrollY < b.y + b.h + 500) {
       b.y = Math.max(b.y, scrollY - b.h * 0.7);
     }
-    if (calm || from === "footer" || perch?.closest(".flipped") || !onScreen(b)) return show();
+    if (calm || from === "footer" || !onScreen(b)) return show();
     const y = (k: number) => b.y + w * ASPECT * k;
     const yInView = (k: number) => Math.max(y(k), scrollY + w * 0.6);
     const path: Path = phone
@@ -190,7 +194,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
         b,
       ],
     };
-    await fly(paths[to], 1700, easeOut, { face: to === "perch" ? -1 : 1 });
+    await fly(paths[to], 1700, easeOut, { face: to === "perch" && !flipped() ? -1 : 1 });
   }
 
   const mayWalk = () =>
@@ -208,9 +212,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
     if (mayWalk()) return "footer";
     if (visible.bar) return "bar";
     if (scrollY < 40) return "perch";
-    // on the back of the coin it stays until it is needed elsewhere
-    if (at === "perch" && !perch?.closest(".flipped")) return "away";
-    return at === "footer" ? "away" : at;
+    return at === "footer" || at === "perch" ? "away" : at;
   }
 
   async function plan() {
@@ -251,7 +253,10 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   addEventListener("scroll", plan, { passive: true, signal });
   // flights are not CSS animations, so html.idle does not stop them
   const pause = () => wisp.getAnimations().forEach((a) => void a.pause());
-  const resume = () => wisp.getAnimations().forEach((a) => void a.play());
+  const resume = () => {
+    wisp.getAnimations().forEach((a) => void a.play());
+    plan(); // a walk may have come due in the meantime
+  };
   addEventListener("idle", pause, { signal });
   addEventListener("awake", resume, { signal });
   footer.addEventListener(

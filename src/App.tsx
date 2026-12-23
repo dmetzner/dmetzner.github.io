@@ -82,9 +82,8 @@ function CopyEmailButton({
   );
 }
 
-// the profile portrait, but a flippable coin: tap to spin it on its Y-axis;
-// the wisp
-// sits on the shoulder in front and fills the reverse side.
+// The profile portrait is a coin: tap to spin it on its Y-axis. The wisp sits on the shoulder
+// in front and fills the reverse side.
 function Coin() {
   // +540° per tap = 1.5 turns, so it always lands on the opposite face with a
   // satisfying coin-toss spin (180° would also alternate, but reads as a flip).

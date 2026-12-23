@@ -80,7 +80,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   if (!perch || !big || !nest || !bar || !footer) return;
   const spots = { perch, nest, bar, footer };
   const off = new AbortController();
-  const visible = { nest: false, bar: false, footer: false };
+  const visible = { coin: false, nest: false, bar: false, footer: false };
   let at: Spot | "away" = "perch";
   let flying = false;
   let nextWalk = 0;
@@ -90,7 +90,8 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
     html.dataset.wisp = flying ? "away" : at;
     wisp.style.visibility = flying ? "visible" : "hidden";
   };
-  const flipped = () => !!perch.closest(".flipped");
+  const coin = perch.closest<HTMLElement>(".coin");
+  const flipped = () => !!coin?.classList.contains("flipped");
   const box = (spot: Spot): Box => {
     const el = spot === "perch" && flipped() ? big : spots[spot];
     const r = el.getBoundingClientRect();
@@ -165,7 +166,9 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
 
   async function arrive(to: Spot) {
     at = to;
-    if (calm || to === "footer") return show();
+    // a spinning coin brings it along
+    const inside = to === "perch" && flipped() && coin?.getAnimations().length;
+    if (calm || to === "footer" || inside) return show();
     flying = true; // no second flight while the card is still fading in
     await entered(spots[to]);
     flying = false;
@@ -207,6 +210,8 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   function wanted(): typeof at {
     // on phones the terminal can cover the whole screen
     if (bar?.closest(".cli-full")) return "bar";
+    // the back of the coin is never empty
+    if (visible.coin && flipped()) return "perch";
     if (visible.nest && !(at === "bar" && visible.bar)) return "nest";
     if (visible.footer && at === "footer") return "footer";
     if (mayWalk()) return "footer";
@@ -245,12 +250,15 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
     io.observe(el);
     off.signal.addEventListener("abort", () => io.disconnect());
   };
+  watch(coin?.parentElement ?? null, "coin", 0.6);
   watch(nest.parentElement, "nest", 0.6);
   watch(bar, "bar", 1);
   watch(footer.closest("footer"), "footer", 0.4);
 
   const { signal } = off;
   addEventListener("scroll", plan, { passive: true, signal });
+  // after React has turned the coin
+  coin?.addEventListener("click", () => setTimeout(() => flipped() && plan()), { signal });
   // flights are not CSS animations, so html.idle does not stop them
   const pause = () => wisp.getAnimations().forEach((a) => void a.pause());
   const resume = () => {

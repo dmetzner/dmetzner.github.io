@@ -210,7 +210,7 @@ export function mountWisp(wisp: HTMLElement, calm: boolean): (() => void) | unde
   function wanted(): typeof at {
     // on phones the terminal can cover the whole screen
     if (bar?.closest(".cli-full")) return "bar";
-    // the back of the coin is never empty
+    // whoever turns the coin finds it on the back
     if (visible.coin && flipped()) return "perch";
     if (visible.nest && !(at === "bar" && visible.bar)) return "nest";
     if (visible.footer && at === "footer") return "footer";

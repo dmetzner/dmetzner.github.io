@@ -50,7 +50,8 @@ formatting. Vitest runs in `node`; a DOM test opts in per file with
   `Scenes.tsx` the two animated scenes on the job cards. One link per card, nothing nested in it.
 - `src/WispFigure.tsx` / `src/wisp.ts` — the wisp, ONE character: it rests on the portrait, the
   Riddlewisp card, the terminal bar or the footer line. `html[data-wisp]` shows one copy at a time.
-- `src/motion.ts` — reduced motion, "first time on screen", pause after 20 s without input.
+- `src/motion.ts` — reduced motion, the pause button (`html.still`, saved as `motion`), "first
+  time on screen", pause after 20 s without input.
 - `public/img/` — every picture as `.avif` + `.webp` (`Picture.tsx`; `config.test.ts` checks pairs).
 - `src/useAi.ts` / `src/aiWorker.ts` — local-LLM hook + Transformers.js Web Worker.
 - `src/Legal.tsx` — Impressum + Datenschutzerklärung modals.

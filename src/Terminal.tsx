@@ -1,11 +1,13 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { aiUnsupported } from "./aiSupport";
 import { track } from "./analytics";
 import { config, type Lang } from "./config";
-import { onceInView, prefersReducedMotion } from "./motion";
+import { onceInView, prefersReducedMotion, useReducedMotion } from "./motion";
+import { NewTab } from "./NewTab";
 import { Snake } from "./Snake";
 import { useAi } from "./useAi";
-import type { ThemePref } from "./useTheme";
+import { nextTheme, type ThemePref } from "./useTheme";
 import { Wisp } from "./WispFigure";
 
 // checked before any model download: this browser would fetch ~1 GB and then crash
@@ -44,6 +46,10 @@ export default function Terminal({
   const [, setRecallIdx] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [running, setRunning] = useState(false);
+  const calm = useReducedMotion();
+  useEffect(() => {
+    if (calm) setRunning(false); // a cancelled animation has no animationend
+  }, [calm]);
   const [pendingAsk, setPendingAsk] = useState<string | null>(null);
   // on mobile the soft keyboard eats ~90% of the inline terminal, so once the
   // user actually types we promote it to a full-screen sheet (output + input
@@ -57,7 +63,7 @@ export default function Terminal({
 
   // poke the wisp → it waddles across the bar and back to its spot
   const runPet = () => {
-    if (running || !petRef.current) return;
+    if (prefersReducedMotion() || running || !petRef.current) return;
     const cli = petRef.current.closest(".cli");
     const dist = (cli?.clientWidth ?? 320) - 110;
     petRef.current.style.setProperty("--run-x", `${dist}px`);
@@ -82,7 +88,8 @@ export default function Terminal({
   }, [full]);
 
   const isMobile = () =>
-    typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches;
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 760px) and (hover: none)").matches;
 
   const closeFull = () => {
     setFull(false);
@@ -98,9 +105,8 @@ export default function Terminal({
     const me = ++demo.current;
     played.current = true;
     setDemoing(!typed);
-    const calm = prefersReducedMotion();
     const pause = async (ms: number) => {
-      if (!calm) await new Promise((r) => setTimeout(r, ms));
+      if (!prefersReducedMotion()) await new Promise((r) => setTimeout(r, ms));
       if (me !== demo.current) throw STOPPED;
     };
     const type = async (text: string) => {
@@ -238,7 +244,7 @@ export default function Terminal({
         runTest(true);
         break;
       case "about":
-        push("out", config.copy[lang].about);
+        push("out", <span lang={lang}>{config.copy[lang].about}</span>);
         break;
       case "whoami":
         whoami();
@@ -254,20 +260,18 @@ export default function Terminal({
           push(
             "out",
             <span>
-              <span className="cli-accent">{p.name}</span> — {p.text}{" "}
+              <span className="cli-accent">{p.name}</span> — <span lang={lang}>{p.text}</span>{" "}
               <a href={p.url} target="_blank" rel="noreferrer">
                 {p.url.replace(/^https?:\/\//, "")}
+                <NewTab lang={lang} />
               </a>
             </span>,
           );
         }
         break;
       case "theme": {
-        const order: ThemePref[] = ["system", "light", "dark"];
         const target: ThemePref =
-          a === "light" || a === "dark" || a === "system"
-            ? a
-            : order[(order.indexOf(themePref) + 1) % order.length];
+          a === "light" || a === "dark" || a === "system" ? a : nextTheme(themePref);
         setTheme(target);
         push("out", `theme → ${target}`);
         break;
@@ -512,7 +516,12 @@ export default function Terminal({
   return (
     <div
       className={`cli${root ? " cli-root" : ""}${full ? " cli-full" : ""}`}
+      lang="en"
       onClick={() => !playing && inputRef.current?.focus()}
+      // the sheet covers the page, so it must not stay open when the focus moves on
+      onBlur={(e) => {
+        if (full && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setFull(false);
+      }}
     >
       <div className="cli-bar">
         <span className="cli-title">
@@ -525,8 +534,9 @@ export default function Terminal({
               runPet();
             }}
             onAnimationEnd={() => setRunning(false)}
-            aria-label="poke the wisp"
-            title="poke me"
+            lang={lang}
+            aria-label={config.copy[lang].poke}
+            title={config.copy[lang].pokeTip}
           >
             <span className="cli-pet">
               <Wisp small />
@@ -553,28 +563,37 @@ export default function Terminal({
               e.stopPropagation();
               closeFull();
             }}
-            aria-label="close fullscreen terminal"
-            title="close"
+            lang={lang}
+            aria-label={config.copy[lang].sheetClose}
+            title={config.copy[lang].close}
           >
             ✕
           </button>
         )}
       </div>
 
-      <div className="cli-body" ref={bodyRef} role="log" aria-live={demoing ? "off" : "polite"}>
+      <div className="cli-body" ref={bodyRef}>
         <span className="cli-seen" ref={seen} />
-        {history.map((l) => (
-          <div key={l.id} className={`cli-line cli-${l.kind}`}>
-            {l.content}
-          </div>
-        ))}
+        <div
+          role="log"
+          aria-label="terminal output"
+          aria-live={demoing ? "off" : "polite"}
+          aria-busy={ai.status === "generating"}
+        >
+          {history.map((l) => (
+            <div key={l.id} className={`cli-line cli-${l.kind}`}>
+              {l.content}
+            </div>
+          ))}
+        </div>
 
         {playing ? (
           <Snake
             onExit={(score) => {
-              setPlaying(false);
+              flushSync(() => setPlaying(false)); // brings the input back
               push("sys", `snake over — score ${score}. gg.`);
-              inputRef.current?.focus();
+              // on a phone the focus would open the sheet again
+              if (full || !isMobile()) inputRef.current?.focus();
             }}
           />
         ) : (

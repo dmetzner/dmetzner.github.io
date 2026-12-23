@@ -65,6 +65,7 @@ export function Snake({ onExit }: { onExit: (score: number) => void }) {
 
   useEffect(() => {
     draw(canvasRef.current, game.current);
+    canvasRef.current?.focus({ preventScroll: true }); // the input that had the focus is gone
   }, []);
 
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -87,6 +88,9 @@ export function Snake({ onExit }: { onExit: (score: number) => void }) {
       <div className="cli-snake-stage">
         <canvas
           ref={canvasRef}
+          tabIndex={-1}
+          role="img"
+          aria-label="snake: steer with the arrow keys or wasd, esc to quit"
           width={COLS * CELL}
           height={ROWS * CELL}
           className="cli-canvas"

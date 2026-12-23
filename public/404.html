@@ -14,6 +14,7 @@
             : matchMedia("(prefers-color-scheme: light)").matches
               ? "light"
               : "dark";
+        if (localStorage.getItem("motion") === "off") document.documentElement.className = "still";
       } catch (e) {}
     </script>
     <style>
@@ -49,6 +50,13 @@
         box-sizing: border-box;
       }
       body {
+        background:
+          radial-gradient(600px 500px at 50% 0%, rgba(46, 230, 230, 0.08), transparent 60%),
+          var(--bg);
+        color: var(--text);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+      }
+      main {
         min-height: 100vh;
         display: flex;
         flex-direction: column;
@@ -57,16 +65,14 @@
         gap: 18px;
         padding: 24px;
         text-align: center;
-        background:
-          radial-gradient(600px 500px at 50% 0%, rgba(46, 230, 230, 0.08), transparent 60%),
-          var(--bg);
-        color: var(--text);
-        font-family: "JetBrains Mono", ui-monospace, monospace;
       }
       .wisp {
         width: 76px;
         height: auto;
-        animation: bob 2.8s ease-in-out infinite;
+        animation: bob 2.8s ease-in-out;
+      }
+      .still .wisp {
+        animation: none;
       }
       @keyframes bob {
         50% {
@@ -112,12 +118,28 @@
     </style>
   </head>
   <body>
-    <picture>
-      <source srcset="/img/wisp.avif" type="image/avif" />
-      <img class="wisp" src="/img/wisp.webp" width="300" height="384" alt="" />
-    </picture>
-    <h1>404</h1>
-    <p>this page waddled off. let's get you back to dry land.</p>
-    <a href="/">← back home</a>
+    <main>
+      <picture>
+        <source srcset="/img/wisp.avif" type="image/avif" />
+        <img class="wisp" src="/img/wisp.webp" width="300" height="384" alt="" />
+      </picture>
+      <h1>404</h1>
+      <p>this page waddled off. let's get you back to dry land.</p>
+      <a href="/">← back home</a>
+    </main>
+    <script>
+      // same rule as src/useLang.ts
+      let lang;
+      try {
+        lang = localStorage.getItem("lang");
+      } catch {}
+      if (lang !== "en" && lang !== "de") lang = navigator.language.slice(0, 2).toLowerCase();
+      if (lang === "de") {
+        document.documentElement.lang = "de";
+        document.querySelector("p").textContent =
+          "Diese Seite ist davongewatschelt. Ab zurück ins Trockene.";
+        document.querySelector("a").textContent = "← zur Startseite";
+      }
+    </script>
   </body>
 </html>

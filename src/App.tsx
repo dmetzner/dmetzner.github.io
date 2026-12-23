@@ -1,15 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { initAnalytics } from "./analytics";
 import { config, type Lang } from "./config";
 import Legal, { type LegalKind } from "./Legal";
-import { reveal, useIdlePause, useReducedMotion, useRevealAtOnce } from "./motion";
+import {
+  reveal,
+  toggleMotion,
+  useIdlePause,
+  useReducedMotion,
+  useRevealAtOnce,
+  useSystemIsCalm,
+} from "./motion";
+import { NewTab } from "./NewTab";
 import { Picture } from "./Picture";
 import { JobCard, SideCard } from "./Projects";
 import Room from "./Room";
 import Terminal from "./Terminal";
 import { useLang } from "./useLang";
-import { useTheme } from "./useTheme";
+import { nextTheme, useTheme } from "./useTheme";
 import { type TilPost, useTil } from "./useTil";
 import { Wisp } from "./WispFigure";
 import { mountWisp } from "./wisp";
@@ -48,6 +56,12 @@ const SystemIcon = () => (
   </svg>
 );
 
+const MotionIcon = ({ paused }: { paused: boolean }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d={paused ? "M7 4.5v15l12.5-7.5z" : "M6.5 5h4v14h-4zM13.5 5h4v14h-4z"} />
+  </svg>
+);
+
 // Copies the runtime-assembled email to the clipboard with brief feedback.
 // We never render a mailto: link (and never expose the address in an
 // aria-label/title), so harvesters can't scrape it from the DOM.
@@ -55,8 +69,10 @@ function CopyEmailButton({
   className,
   idleLabel,
   copiedLabel,
+  label,
 }: {
   className?: string;
+  label?: string; // read out instead of a short idleLabel, which it has to contain
   idleLabel: string;
   copiedLabel: string;
 }) {
@@ -71,20 +87,25 @@ function CopyEmailButton({
     );
   };
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={copy}
-      aria-label="copy email address to clipboard"
-    >
-      {copied ? copiedLabel : idleLabel}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        onClick={copy}
+        aria-label={copied ? undefined : label}
+      >
+        {copied ? copiedLabel : idleLabel}
+      </button>
+      <span className="sr-only" role="status">
+        {copied && copiedLabel}
+      </span>
+    </>
   );
 }
 
 // The profile portrait is a coin: tap to spin it on its Y-axis. The wisp sits on the shoulder
 // in front and fills the reverse side.
-function Coin() {
+function Coin({ lang }: { lang: Lang }) {
   // +540° per tap = 1.5 turns, so it always lands on the opposite face with a
   // satisfying coin-toss spin (180° would also alternate, but reads as a flip).
   const [taps, setTaps] = useState(0);
@@ -94,11 +115,11 @@ function Coin() {
       className={`coin rise${taps % 2 ? " flipped" : ""}`}
       style={{ transform: `rotateY(${taps * 540}deg)` }}
       onClick={() => setTaps((n) => n + 1)}
-      aria-label="flip the coin"
-      title="flip me"
+      aria-label={config.copy[lang].coin}
+      title={config.copy[lang].coinTip}
     >
       <span className="coin-face coin-front">
-        <Picture name="portrait" width={358} height={391} alt={config.name} lazy={false} />
+        <Picture name="portrait" width={358} height={391} lazy={false} />
         <span className="perch">
           <Wisp />
         </span>
@@ -189,7 +210,7 @@ function Post({ post, lang }: { post: TilPost; lang: Lang }) {
     <li className="reveal" ref={reveal}>
       {/* the blog is written in English */}
       <a href={post.url} target="_blank" rel="noreferrer" lang="en">
-        <time dateTime={post.pubDate}>
+        <time dateTime={post.pubDate} lang={lang}>
           <b>{date.getDate()}</b>{" "}
           {date.toLocaleDateString(lang === "de" ? "de-AT" : "en-US", {
             year: "numeric",
@@ -209,6 +230,7 @@ function Post({ post, lang }: { post: TilPost; lang: Lang }) {
         <span className="post-arrow">
           <Stroke d="M5 12h14M13 6l6 6-6 6" />
         </span>
+        <NewTab lang={lang} />
       </a>
     </li>
   );
@@ -234,16 +256,22 @@ export default function App() {
   const [root, setRoot] = useState(false);
   const [edits, setEdits] = useState<Edits>(loadEdits);
   const [legal, setLegal] = useState<LegalKind>(null);
-  // Stable on purpose: Legal's focus effect depends on onClose, and a fresh arrow per
-  // render re-ran it on every App update (e.g. the TIL feed landing), yanking focus
-  // back to the close button mid-read.
-  const closeLegal = useCallback(() => setLegal(null), []);
 
   useIdlePause();
   useRevealAtOnce();
 
+  // Escape hides the tooltip of the controls until the mouse or the focus moves on
+  const [tipsOff, setTipsOff] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTipsOff(true);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const wispRef = useRef<HTMLDivElement>(null);
   const calm = useReducedMotion();
+  const systemIsCalm = useSystemIsCalm();
+  const motionLabel = calm ? t.motionPlay : t.motionPause;
   useEffect(() => {
     if (wispRef.current) return mountWisp(wispRef.current, calm);
   }, [calm]);
@@ -292,38 +320,58 @@ export default function App() {
         }
       : {};
 
+  const themeLabel = { system: t.toSystem, light: t.toLight, dark: t.toDark }[nextTheme(themePref)];
   const themeIcon =
     themePref === "system" ? <SystemIcon /> : themePref === "light" ? <SunIcon /> : <MoonIcon />;
 
   return (
     <>
-      <a className="skip" href="#work">
+      <a className="skip" href="#work" aria-label={`${t.skip} ${t.projectsTitle}`}>
         {t.projectsTitle}
       </a>
       <main>
         <div className="hero-top wrap">
           {/* ── CONTROLS: theme + language ── */}
-          <div className="controls">
+          <div
+            className={`controls${tipsOff ? " tips-off" : ""}`}
+            onPointerOver={() => setTipsOff(false)}
+            onPointerLeave={() => setTipsOff(false)}
+            onFocus={() => setTipsOff(false)}
+          >
             {root && (
-              <span className="root-badge mono" title="root mode — text is editable">
+              <span className="root-badge mono" title={t.rootTip}>
                 ● root
               </span>
             )}
+            {!systemIsCalm && (
+              <button
+                type="button"
+                className="round-btn"
+                onClick={toggleMotion}
+                aria-label={motionLabel}
+                data-tip={motionLabel}
+              >
+                <MotionIcon paused={calm} />
+              </button>
+            )}
             <button
               type="button"
-              className="theme-btn"
+              className="round-btn"
               onClick={cycleTheme}
-              aria-label={`theme: ${themePref} (click to change)`}
-              title={`theme: ${themePref}`}
+              aria-label={themeLabel}
+              data-tip={themeLabel}
             >
               {themeIcon}
             </button>
             {/* biome-ignore lint/a11y/useSemanticElements: a styled segmented toggle, not a form fieldset */}
-            <div className="lang-toggle" role="group" aria-label="language">
+            <div className="lang-toggle" role="group" aria-label={t.language}>
               <button
                 type="button"
                 className={lang === "en" ? "on" : ""}
                 aria-pressed={lang === "en"}
+                aria-label="EN, English"
+                lang="en"
+                data-tip={lang === "en" ? undefined : t.toOtherLang}
                 onClick={() => setLang("en")}
               >
                 EN
@@ -333,6 +381,9 @@ export default function App() {
                 type="button"
                 className={lang === "de" ? "on" : ""}
                 aria-pressed={lang === "de"}
+                aria-label="DE, Deutsch"
+                lang="de"
+                data-tip={lang === "de" ? undefined : t.toOtherLang}
                 onClick={() => setLang("de")}
               >
                 DE
@@ -352,9 +403,9 @@ export default function App() {
                 </span>
               </h1>
               <p className="role rise">
-                &gt;{"\u00a0"}
-                {/* split on " · " so each segment (e.g. "Dipl.-Ing.") sits on its own
-                    line — avoids ugly mid-word wraps on narrow screens. In root mode we
+                <span aria-hidden="true">&gt;{"\u00a0"}</span>
+                {/* split on " · " so each later segment (e.g. "Dipl.-Ing.") stays in one
+                    piece — avoids ugly mid-word wraps on narrow screens. In root mode we
                     render the raw string so contentEditable round-trips the separator. */}
                 <span className={root ? "editable" : undefined} {...ed("role")}>
                   {root
@@ -384,6 +435,7 @@ export default function App() {
               <div className="cta rise">
                 <a className="btn primary" href={config.linkedin} target="_blank" rel="noreferrer">
                   LinkedIn
+                  <NewTab lang={lang} />
                 </a>
                 <a
                   className="btn"
@@ -392,12 +444,13 @@ export default function App() {
                   rel="noreferrer"
                 >
                   GitHub
+                  <NewTab lang={lang} />
                 </a>
                 <CopyEmailButton className="btn" idleLabel={t.email} copiedLabel={t.copied} />
               </div>
             </div>
             <div className="avatar">
-              <Coin />
+              <Coin lang={lang} />
             </div>
           </section>
         </div>
@@ -436,6 +489,7 @@ export default function App() {
               rel="noreferrer"
             >
               {t.writingAll}
+              <NewTab lang={lang} />
             </a>
           </section>
         )}
@@ -467,13 +521,16 @@ export default function App() {
         <div>
           <a href={config.linkedin} target="_blank" rel="noreferrer">
             linkedin
+            <NewTab lang={lang} />
           </a>
           <a href={`https://github.com/${config.githubUser}`} target="_blank" rel="noreferrer">
             github
+            <NewTab lang={lang} />
           </a>
-          <CopyEmailButton idleLabel="email" copiedLabel={t.copied} />
+          <CopyEmailButton idleLabel="email" copiedLabel={t.copied} label={t.emailFooter} />
           <a href={config.buymeacoffee} target="_blank" rel="noreferrer">
             coffee
+            <NewTab lang={lang} />
           </a>
         </div>
         <div>
@@ -491,7 +548,7 @@ export default function App() {
         <Wisp />
       </div>
 
-      <Legal kind={legal} lang={lang} onClose={closeLegal} />
+      <Legal kind={legal} lang={lang} onClose={() => setLegal(null)} />
       <Room lang={lang} />
     </>
   );

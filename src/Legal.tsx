@@ -1,8 +1,13 @@
-import { useEffect, useRef } from "react";
 import type { Lang } from "./config";
 import { config } from "./config";
 
 export type LegalKind = "impressum" | "privacy" | null;
+
+// The browser keeps the focus inside, closes on Escape and gives the focus back.
+const showModal = (el: HTMLDialogElement | null) => {
+  el?.showModal();
+  el?.querySelector("button")?.focus(); // Chromium would take the scrolling panel
+};
 
 // Austrian legal pages (ECG/Mediengesetz + GDPR). Bilingual: follows the site's
 // EN/DE toggle. The German version is the legally binding one; English is a
@@ -16,81 +21,37 @@ export default function Legal({
   lang: Lang;
   onClose: () => void;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!kind) return;
-    // Remember what had focus so we can restore it when the modal closes.
-    const opener = document.activeElement as HTMLElement | null;
-    // Move focus into the modal (the close button) on open.
-    closeRef.current?.focus();
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      // Trap Tab within the panel so focus can't escape behind the overlay.
-      if (e.key !== "Tab") return;
-      const panel = panelRef.current;
-      if (!panel) return;
-      const focusable = panel.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      // Restore focus to the element that opened the modal.
-      opener?.focus?.();
-    };
-  }, [kind, onClose]);
-
   if (!kind) return null;
 
   const de = lang === "de";
   return (
-    <div className="legal-overlay" onClick={onClose}>
-      <div
-        ref={panelRef}
-        className="legal-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label={
-          kind === "impressum"
-            ? de
-              ? "Impressum"
-              : "Imprint"
-            : de
-              ? "Datenschutzerklärung"
-              : "Privacy Policy"
-        }
-        onClick={(e) => e.stopPropagation()}
-      >
+    <dialog
+      ref={showModal}
+      className="legal-overlay"
+      aria-label={
+        kind === "impressum"
+          ? de
+            ? "Impressum"
+            : "Imprint"
+          : de
+            ? "Datenschutzerklärung"
+            : "Privacy Policy"
+      }
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+    >
+      <div className="legal-panel">
         <button
-          ref={closeRef}
           type="button"
           className="legal-close"
-          onClick={onClose}
+          onClick={(e) => e.currentTarget.closest("dialog")?.close()}
           aria-label={de ? "schließen" : "close"}
         >
           ✕
         </button>
         {kind === "impressum" ? <Impressum de={de} /> : <Privacy de={de} />}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -136,7 +97,7 @@ function Privacy({ de }: { de: boolean }) {
   const email = <a href={`mailto:${config.legalEmail}`}>{config.legalEmail}</a>;
   return de ? (
     <div className="legal-body">
-      <h2>Datenschutzerklärung</h2>
+      <h2>Daten&shy;schutz&shy;erklärung</h2>
       <p className="legal-dim">Stand: Dezember 2026</p>
 
       <h3>Hosting</h3>
@@ -149,7 +110,7 @@ function Privacy({ de }: { de: boolean }) {
 
       {config.analytics.goatcounter && (
         <>
-          <h3>Reichweitenmessung</h3>
+          <h3>Reichweiten&shy;messung</h3>
           <p>
             Zur anonymen, cookielosen Reichweitenmessung wird GoatCounter eingesetzt. Erfasst werden
             aggregierte Seitenaufrufe sowie anonyme Nutzungs-Ereignisse (z. B. welche
@@ -160,7 +121,7 @@ function Privacy({ de }: { de: boolean }) {
         </>
       )}
 
-      <h3>Catrobat-Projektvorschau</h3>
+      <h3>Catrobat-Projekt&shy;vorschau</h3>
       <p>
         Sobald du zum Catroweb-Projekt scrollst, lädt dein Browser die aktuell beliebten Projekte
         samt Vorschaubildern von share.catrobat.org; dabei wird deine IP-Adresse an den Betreiber
@@ -168,7 +129,7 @@ function Privacy({ de }: { de: boolean }) {
         Interesse an der Darstellung des Projekts (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
 
-      <h3>Fehlerprotokollierung</h3>
+      <h3>Fehler&shy;protokol&shy;lierung</h3>
       <p>
         Tritt auf dieser Seite ein JavaScript-Fehler auf, wird ein Fehlerbericht an GlitchTip
         (app.glitchtip.com) gesendet: Fehlermeldung und Stacktrace. Technisch bedingt erreichen
@@ -179,8 +140,9 @@ function Privacy({ de }: { de: boolean }) {
 
       <h3>Lokale Speicherung — keine Cookies</h3>
       <p>
-        Theme-, Sprach- und im „root“-Modus vorgenommene Textänderungen werden ausschließlich lokal
-        in deinem Browser (localStorage) gespeichert. Es werden keine Cookies gesetzt.
+        Deine Wahl bei Theme, Sprache und Bewegung sowie im „root“-Modus vorgenommene Textänderungen
+        werden ausschließlich lokal in deinem Browser (localStorage) gespeichert. Es werden keine
+        Cookies gesetzt.
         {!config.analytics.goatcounter &&
           " Darüber hinaus werden keine Analyse- oder Tracking-Dienste eingesetzt."}
       </p>
@@ -263,8 +225,8 @@ function Privacy({ de }: { de: boolean }) {
 
       <h3>Local storage — no cookies</h3>
       <p>
-        Theme, language and any text edited in “root” mode are stored only locally in your browser
-        (localStorage). No cookies are set.
+        Theme, language, paused motion and any text edited in “root” mode are stored only locally in
+        your browser (localStorage). No cookies are set.
         {!config.analytics.goatcounter && " No analytics or tracking services are used."}
       </p>
 

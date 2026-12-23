@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useState } from "react";
 import { config, type Job, type Lang, niceshopsBrands, type SideProject } from "./config";
 import { onceInView, reveal } from "./motion";
+import { NewTab } from "./NewTab";
 import { ProjectArt } from "./ProjectArt";
 import { OrderScene, UploadScene } from "./Scenes";
 import { fetchTrending, type TrendingProject } from "./trending";
@@ -30,7 +31,7 @@ const accent = (color: string) => ({ "--accent": color }) as CSSProperties;
 // Starts the logos (the strip hides most of them, so lazy loading alone would come too late)
 // and lets an idle strip glide on until no tile is cut off (events from motion.ts).
 // It stops through the style: after a pause() from JavaScript the hover rule would do nothing.
-const runStrip = (track: HTMLDivElement | null) => {
+const runStrip = (track: HTMLUListElement | null) => {
   if (!track) return;
   let timer = 0;
   const strip = () => track.getAnimations()[0];
@@ -67,15 +68,15 @@ const Brands = ({ lang }: { lang: Lang }) => (
   <>
     <span className="label">{config.copy[lang].brands}</span>
     <div className="brands">
-      <div className="brands-track" ref={runStrip}>
+      <ul className="brands-track" ref={runStrip}>
         {["a", "b"].flatMap((copy) =>
           niceshopsBrands.map((b) => (
-            <span className="brand" key={copy + b.name} aria-hidden={copy === "b" || undefined}>
+            <li className="brand" key={copy + b.name} aria-hidden={copy === "b" || undefined}>
               <img src={b.logo} alt={copy === "a" ? b.name : ""} loading="lazy" decoding="async" />
-            </span>
+            </li>
           )),
         )}
-      </div>
+      </ul>
     </div>
   </>
 );
@@ -136,6 +137,7 @@ export function JobCard({ job, lang }: { job: Job; lang: Lang }) {
         <Logo />
         <a href={job.url} target="_blank" rel="noreferrer">
           {job.name}
+          <NewTab lang={lang} />
         </a>
       </h3>
       <p>{job.description[lang]}</p>
@@ -167,6 +169,7 @@ export function SideCard({ project, lang }: { project: SideProject; lang: Lang }
         <p>{project.blurb[lang]}</p>
         <span className="card-tag">{project.tag[lang]}</span>
       </div>
+      <NewTab lang={lang} />
     </a>
   );
 }

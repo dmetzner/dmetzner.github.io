@@ -1,21 +1,52 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { config, type Lang } from "./config";
 import { EMOJI } from "./reactions";
 import { useRoom } from "./useRoom";
+
+const focus = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 // The live "room": an opt-in presence counter + shared floating emoji reactions.
 // Renders nothing at all unless a Supabase channel is configured (config.room),
 // and never connects until the visitor clicks "Join the room".
 //
-// UI is a quiet bottom-right pill that, at rest, only reads "·) live". Hover,
-// focus or tap expands it into a card that explains the feature before asking
-// the visitor to join — subtle when idle, self-explanatory on intent.
+// UI is a quiet bottom-right pill that, at rest, only reads "·) live". Hover or
+// a click expands it into a card that explains the feature before asking the
+// visitor to join — subtle when idle, self-explanatory on intent. Escape closes it.
 export default function Room({ lang }: { lang: Lang }) {
   const room = useRoom();
   const t = config.copy[lang];
-  // Touch devices have no hover, so tapping the pill toggles the explainer open.
-  // Desktop also gets it via :hover / :focus-within (see .room-fab in App.css).
-  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const open = pinned || hovered;
+  const pill = useRef<HTMLButtonElement>(null);
+
+  const close = () => {
+    setPinned(false);
+    setHovered(false);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // the join button is about to disappear
+      if (document.activeElement?.closest(".room-card")) focus(pill.current);
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Joining and leaving swap the pill for the dock. The focus moves along if it was in there,
+  // but the connection can also change while the visitor is typing somewhere else.
+  const count = useRef<HTMLSpanElement>(null);
+  const wasJoined = useRef(room.joined);
+  useEffect(() => {
+    if (wasJoined.current === room.joined) return;
+    wasJoined.current = room.joined;
+    close();
+    if (document.activeElement === document.body) focus(room.joined ? count.current : pill.current);
+  }, [room.joined]);
 
   if (!room.available) return null;
 
@@ -35,7 +66,7 @@ export default function Room({ lang }: { lang: Lang }) {
 
       {room.joined ? (
         <div className="room-dock room-joined mono">
-          <span className="room-count">
+          <span className="room-count" ref={count} tabIndex={-1}>
             <i className="room-dot" /> {room.count} {t.roomOnline}
           </span>
           <span className="room-emojis">
@@ -45,7 +76,7 @@ export default function Room({ lang }: { lang: Lang }) {
                 type="button"
                 className="room-emoji"
                 onClick={() => room.send(e)}
-                aria-label={`send ${e}`}
+                aria-label={`${t.roomSend} ${e}`}
               >
                 {e}
               </button>
@@ -62,18 +93,27 @@ export default function Room({ lang }: { lang: Lang }) {
           </button>
         </div>
       ) : (
-        <div className="room-fab mono" data-open={open || undefined}>
+        <div
+          className="room-fab mono"
+          data-open={open || undefined}
+          onPointerEnter={(e) => setHovered(e.pointerType === "mouse")}
+          onPointerLeave={() => setHovered(false)}
+          onBlur={(e) => {
+            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setPinned(false);
+          }}
+        >
           <button
+            ref={pill}
             type="button"
             className="room-pill"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setPinned(!pinned)}
             aria-expanded={open}
             aria-label={t.roomTitle}
           >
             <i className="room-dot" />
             <span className="room-pill-label">{t.roomIdle}</span>
           </button>
-          <div className="room-card" role="dialog" aria-label={t.roomTitle}>
+          <div className="room-card">
             <p className="room-card-title">
               <i className="room-dot" /> {t.roomTitle}
             </p>

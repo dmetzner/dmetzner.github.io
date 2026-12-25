@@ -5,6 +5,8 @@ import * as Sentry from "@sentry/browser";
 // Errors only, with noise filters, to stay inside the GlitchTip free-tier budget.
 Sentry.init({
   dsn: "https://2d036a3bdb6b4b889a2c643ae4b8f394@app.glitchtip.com/26054",
+  // local builds and previews are not production: they only raise false alarms
+  enabled: !["localhost", "127.0.0.1"].includes(location.hostname),
   tracesSampleRate: 0,
   // v11 replaced sendDefaultPii with dataCollection, and its defaults COLLECT (userInfo: true
   // makes the server infer the visitor IP). Turn the PII categories off explicitly.
